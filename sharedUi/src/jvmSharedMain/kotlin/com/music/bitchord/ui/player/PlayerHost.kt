@@ -13,6 +13,8 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.PlayerTheme
+import com.music.bitchord.data.settings.RelocCodeLang
+import com.music.bitchord.data.settings.RelocLyricStyle
 import com.music.bitchord.data.settings.SmartAnalysis
 import com.music.bitchord.data.settings.MixBlend
 import com.music.bitchord.data.settings.MixTransitionView
@@ -279,6 +281,12 @@ interface PlayerSettingsSource {
     val playerTheme: StateFlow<PlayerTheme>
     val lyricsBlur: StateFlow<Boolean>
     val lyricsOffsetMs: StateFlow<Int>
+    /** Desaturates album, artist, and track cover art into Reloc darkroom monochrome. */
+    val monochromeCovers: StateFlow<Boolean> get() = defaultMonochromeCovers
+    /** Active Reloc fullscreen lyrics presentation (`Original` or `Coding`). */
+    val relocLyricStyle: StateFlow<RelocLyricStyle> get() = defaultRelocLyricStyle
+    /** Active syntax language for [RelocLyricStyle.CODING]. */
+    val relocCodeLang: StateFlow<RelocCodeLang> get() = defaultRelocCodeLang
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     val meteredConnection: StateFlow<Boolean?>
     /** A temporary cap over both ceilings, null when none applies — the watch's, on the phone. */
@@ -322,6 +330,8 @@ interface PlayerSettingsSource {
 
     fun setLastPlayerScreen(value: LastPlayerScreen)
     fun setLyricsOffsetMs(value: Int)
+    fun setRelocLyricStyle(value: RelocLyricStyle) = Unit
+    fun setRelocCodeLang(value: RelocCodeLang) = Unit
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
 }
@@ -331,6 +341,9 @@ internal val PlayerSettings: PlayerSettingsSource
     get() = PlayerPlatform.host.settings
 
 private val defaultAutoMixArtwork: StateFlow<AutoMixArtworkPreferences> = MutableStateFlow(AutoMixArtworkPreferences())
+private val defaultMonochromeCovers: StateFlow<Boolean> = MutableStateFlow(true)
+private val defaultRelocLyricStyle: StateFlow<RelocLyricStyle> = MutableStateFlow(RelocLyricStyle.ORIGINAL)
+private val defaultRelocCodeLang: StateFlow<RelocCodeLang> = MutableStateFlow(RelocCodeLang.RUST)
 
 /** The lyric offset sheet's range, in milliseconds either way. */
 const val MIN_LYRICS_OFFSET_MS = -5_000

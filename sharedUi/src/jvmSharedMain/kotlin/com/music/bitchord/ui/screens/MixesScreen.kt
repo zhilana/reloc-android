@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -242,6 +243,7 @@ private fun StationTile(
                     scaleY = TILE_BLUR_OVERSCAN
                 }
                 .blur(TILE_BLUR_RADIUS),
+            colorFilter = relocCoverColorFilter(),
         )
         // A light veil, so a pale wash still carries the white mark and name.
         Box(
@@ -340,6 +342,7 @@ private fun FeatureCard(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
+            colorFilter = relocCoverColorFilter(),
         )
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(

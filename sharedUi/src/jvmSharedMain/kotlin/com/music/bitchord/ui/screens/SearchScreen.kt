@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.data.model.toSong
@@ -537,6 +538,7 @@ private fun TopResultCard(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(RoundedCornerShape(10.dp)),
+                colorFilter = relocCoverColorFilter(),
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -776,6 +778,7 @@ private fun TypeaheadSongRow(
                         .clip(RoundedCornerShape(8.dp))
                         .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
+                    colorFilter = relocCoverColorFilter(),
                 )
                 if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
             }
@@ -971,6 +974,7 @@ private fun RecentSearchEntityRow(
                         .clip(RoundedCornerShape(8.dp))
                         .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
+                    colorFilter = relocCoverColorFilter(),
                 )
                 if (isCurrent && isPlaying) {
                     SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -1041,6 +1045,7 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                     else RoundedCornerShape(8.dp),
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
+            colorFilter = relocCoverColorFilter(),
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

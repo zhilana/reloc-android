@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -563,6 +564,7 @@ fun TopBarAccountButton(
                     .size(AVATAR_SIZE)
                     .clip(CircleShape)
                     .thumbnailBorder(CircleShape),
+                colorFilter = relocCoverColorFilter(),
             )
         } else {
             Box(

@@ -1,65 +1,135 @@
-name: Android Release APK
+name: Reloc Android APK
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
+concurrency:
+  group: reloc-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
 jobs:
-  build-prod-release:
+  build-apk:
+    name: Test & Build Signed APK
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        cache: gradle
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-    - name: Setup Secrets (Keystore & local.properties)
-      run: |
-        echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-        echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-        echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
-        {
-          echo "storeFile=bitchord-release.jks"
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
-        } > keystore.properties
+      - name: Configure local.properties & signing keystore
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          {
+            echo "LASTFM_API_KEY=${LASTFM_API_KEY}"
+            echo "LASTFM_SECRET=${LASTFM_SECRET}"
+            echo "LISTEN_TOGETHER_SERVER=${LISTEN_TOGETHER_SERVER}"
+          } > local.properties
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            echo "Using repository release keystore."
+            echo "${KEYSTORE_BASE64}" | base64 -d > reloc-release.jks
+            {
+              echo "storeFile=reloc-release.jks"
+              echo "storePassword=${KEYSTORE_PASSWORD}"
+              echo "keyAlias=${KEY_ALIAS}"
+              echo "keyPassword=${KEY_PASSWORD}"
+            } > keystore.properties
+          else
+            echo "No KEYSTORE_BASE64 secret set — generating an ad-hoc PKCS12 keystore so the APK is sideloadable."
+            keytool -genkeypair -noprompt \
+              -keystore reloc-release.jks \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias reloc \
+              -storepass reloc-ci-keystore \
+              -keypass reloc-ci-keystore \
+              -dname "CN=Reloc Android, OU=Darkroom, O=Reloc, C=ID"
+            {
+              echo "storeFile=reloc-release.jks"
+              echo "storePassword=reloc-ci-keystore"
+              echo "keyAlias=reloc"
+              echo "keyPassword=reloc-ci-keystore"
+            } > keystore.properties
+          fi
 
-    - name: Build Signed Prod Release APK
-      run: ./gradlew assembleProdRelease
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
-    - name: Upload APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-prod-release-signed
-        path: app/build/outputs/apk/prod/release/*.apk
+      - name: Run sharedUi & Android unit tests
+        run: ./gradlew :sharedUi:jvmTest :app:testDevDebugUnitTest -Pbitchord.bundleWear=false
 
-    # Built by the same assembleProdRelease, with the same key. The watch app
-    # only pairs with a phone app signed by the same key, so a prod watch APK
-    # for these phone builds can only come from here, never a local build.
-    - name: Upload Wear OS APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-wear-prod-release-signed
-        path: wearos/build/outputs/apk/prod/release/*.apk
+      - name: Build signed Reloc release APKs (phone)
+        run: ./gradlew :app:assembleProdRelease -Pbitchord.bundleWear=false
 
-    # The same assembleProdRelease builds the TV app too, with the same key, so
-    # release TV APKs come from this run instead of a local machine.
-    - name: Upload Android TV APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-tv-prod-release-signed
-        path: tv/build/outputs/apk/prod/release/*.apk
-        if-no-files-found: error
+      - name: Stage cleanly named APKs
+        run: |
+          mkdir -p dist
+          ls -lh app/build/outputs/apk/prod/release/
+          for f in app/build/outputs/apk/prod/release/*.apk; do
+            base="$(basename "$f")"
+            case "$base" in
+              *universal*) cp "$f" "dist/Reloc-universal.apk" ;;
+              *arm64-v8a*) cp "$f" "dist/Reloc-arm64-v8a.apk" ;;
+              *armeabi-v7a*) cp "$f" "dist/Reloc-armeabi-v7a.apk" ;;
+              *x86_64*) cp "$f" "dist/Reloc-x86_64.apk" ;;
+              *) cp "$f" "dist/Reloc-${base}" ;;
+            esac
+          done
+          ls -lh dist/
+
+      - name: Upload Reloc APKs (arm64-v8a)
+        uses: actions/upload-artifact@v4
+        with:
+          name: reloc-android-arm64
+          path: dist/Reloc-arm64-v8a.apk
+          if-no-files-found: ignore
+
+      - name: Upload Reloc APKs (all ABIs + universal)
+        uses: actions/upload-artifact@v4
+        with:
+          name: reloc-android-apks
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reloc-test-reports
+          path: |
+            sharedUi/build/reports/tests/
+            app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" dist/*.apk \
+            --title "Reloc Android $TAG" \
+            --notes "Darkroom monochrome YouTube Music client for Android, based on [BitChord](https://github.com/kushagrasinghx/BitChord) (GPL-3.0)." \
+            --latest || gh release upload "$TAG" dist/*.apk --clobber

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -336,6 +337,7 @@ private fun TopPickCard(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    colorFilter = relocCoverColorFilter(),
                 )
                 CardMotion(pick.artistMotion(), Modifier.fillMaxSize())
                 // The caption sits on the picture's own darkened foot, as on
@@ -439,6 +441,7 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(0.42f),
+            colorFilter = relocCoverColorFilter(),
         )
         // Toned down toward the caption, as Apple does, so the white text reads
         // on any cover.
@@ -474,6 +477,7 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
                         blendMode = BlendMode.DstIn,
                     )
                 },
+            colorFilter = relocCoverColorFilter(),
         )
         CardMotion(
             motion,
@@ -1695,6 +1699,7 @@ private fun ArtistCollageArt(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = circle.background(Color.Black.copy(alpha = 0.18f)),
+                colorFilter = relocCoverColorFilter(),
             )
         }
     }

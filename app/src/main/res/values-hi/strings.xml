@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BitChord</string>
+    <string name="app_name">Reloc</string>
     <string name="playback_channel_name">अभी चल रहा है</string>
     <string name="download_channel_name">डाउनलोड</string>
     <string name="download_channel_description">आपके संगीत फ़ोल्डर में सेव हो रहे गाने</string>
@@ -107,10 +107,10 @@
     <string name="dolby_atmos_open_failed">Dolby Atmos सेटिंग्स नहीं खोली जा सकीं</string>
     <string name="update_available">अपडेट उपलब्ध है: v%1$s</string>
     <string name="software_update">सॉफ़्टवेयर अपडेट</string>
-    <string name="update_available_body">bitchord %1$s डाउनलोड के लिए उपलब्ध है।</string>
-    <string name="update_downloading_body">bitchord %1$s डाउनलोड हो रहा है…</string>
-    <string name="update_ready_body">bitchord %1$s इंस्टॉल के लिए तैयार है।</string>
-    <string name="update_failed_body">bitchord %1$s डाउनलोड नहीं हो सका।</string>
+    <string name="update_available_body">Reloc %1$s डाउनलोड के लिए उपलब्ध है।</string>
+    <string name="update_downloading_body">Reloc %1$s डाउनलोड हो रहा है…</string>
+    <string name="update_ready_body">Reloc %1$s इंस्टॉल के लिए तैयार है।</string>
+    <string name="update_failed_body">Reloc %1$s डाउनलोड नहीं हो सका।</string>
     <string name="download_now">अभी डाउनलोड करें</string>
     <string name="install_now">अभी इंस्टॉल करें</string>
     <string name="later">बाद में</string>
@@ -1065,7 +1065,7 @@
 
     <string name="auto_login_title">Sign in to YouTube on your phone</string>
 
-    <string name="auto_login_subtitle">Open BitChord on your phone to sign in</string>
+    <string name="auto_login_subtitle">Open Reloc on your phone to sign in</string>
 
     <string name="auto_empty_recents_title">No recent songs</string>
 

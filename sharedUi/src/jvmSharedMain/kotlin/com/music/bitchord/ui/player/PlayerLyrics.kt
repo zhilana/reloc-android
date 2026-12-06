@@ -136,6 +136,7 @@ import com.music.bitchord.data.lyrics.LyricAlignment
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.lyrics.translationLanguageName
+import com.music.bitchord.data.settings.RelocLyricStyle
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.Haptics
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -1824,6 +1825,12 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /** Track metadata rendered in Reloc `Coding` lyrics header/status bar. */
+    trackTitle: String = "",
+    trackArtist: String = "",
+    trackDurationText: String? = null,
+    /** Shows the monochrome `Original | Coding` mode chip bar when lines are available. */
+    allowCodingMode: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
@@ -1891,6 +1898,8 @@ internal fun LyricsPanel(
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val relocLyricStyle by PlayerSettings.relocLyricStyle.collectAsStateWithLifecycle()
+    val relocCodeLang by PlayerSettings.relocCodeLang.collectAsStateWithLifecycle()
 
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
         renderEffectBlurSupported
@@ -2068,9 +2077,52 @@ internal fun LyricsPanel(
         return
     }
 
+    val showModeBar = allowCodingMode && !picking
+    if (showModeBar && relocLyricStyle == RelocLyricStyle.CODING) {
+        Column(modifier = modifier) {
+            RelocLyricModeBar(
+                style = relocLyricStyle,
+                lang = relocCodeLang,
+                onSelectStyle = PlayerSettings::setRelocLyricStyle,
+                onSelectLang = PlayerSettings::setRelocCodeLang,
+            )
+            RelocCodingLyricsPanel(
+                lines = lines,
+                isSynced = isSynced,
+                trackKey = trackKey,
+                trackTitle = trackTitle,
+                trackArtist = trackArtist,
+                trackDurationText = trackDurationText,
+                clock = clock,
+                isPlaying = panelPlaying,
+                reduceMotion = reduceAnimation,
+                lang = relocCodeLang,
+                onSeekToLine = onSeekToLine,
+                controlsOpen = controlsOpen,
+                onRevealControls = onRevealControls,
+                onScrollingChange = onScrollingChange,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
+        }
+        return
+    }
+
+    Column(modifier = modifier) {
+        if (showModeBar) {
+            RelocLyricModeBar(
+                style = relocLyricStyle,
+                lang = relocCodeLang,
+                onSelectStyle = PlayerSettings::setRelocLyricStyle,
+                onSelectLang = PlayerSettings::setRelocCodeLang,
+            )
+        }
     LazyColumn(
         state = listState,
-        modifier = modifier
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
             .bleedHorizontally(PLAYER_GUTTER)
             .nestedScroll(controlsOnScroll)
             .nestedScroll(keepScroll)
@@ -2564,6 +2616,7 @@ internal fun LyricsPanel(
                 }
             }
         }
+    }
     }
 }
 

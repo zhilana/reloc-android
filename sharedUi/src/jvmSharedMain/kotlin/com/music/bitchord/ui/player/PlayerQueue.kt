@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.sharedui.resources.*
@@ -1225,6 +1226,7 @@ private fun InlineQueueRow(
                 .clip(RoundedCornerShape(6.dp))
                 .thumbnailBorder(RoundedCornerShape(6.dp))
                 .background(Color.White.copy(alpha = 0.08f)),
+            colorFilter = relocCoverColorFilter(),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -327,6 +328,7 @@ private fun ReorderRow(
                 .clip(RoundedCornerShape(7.dp))
                 .thumbnailBorder(RoundedCornerShape(7.dp))
                 .background(palette.elevated),
+            colorFilter = relocCoverColorFilter(),
         )
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {

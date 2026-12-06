@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
+import com.music.bitchord.data.settings.RelocCodeLang
+import com.music.bitchord.data.settings.RelocLyricStyle
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.wear.WatchInstaller
 import android.content.Context
@@ -258,6 +261,9 @@ fun SettingsScreen(
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val monochromeCovers by AppSettings.monochromeCovers.collectAsStateWithLifecycle()
+    val relocLyricStyle by AppSettings.relocLyricStyle.collectAsStateWithLifecycle()
+    val relocCodeLang by AppSettings.relocCodeLang.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
@@ -485,6 +491,7 @@ fun SettingsScreen(
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
+                                    colorFilter = relocCoverColorFilter(),
                                 )
                             }
                         },
@@ -1280,6 +1287,21 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
                 )
             }
+            val monochromeTitle = "Monochrome cover art"
+            row(monochromeTitle, "reloc", "monochrome", "grayscale", "black and white", "cover", "artwork", "theme") {
+                SettingsRow(
+                    icon = SfIcons.Appearance,
+                    title = monochromeTitle,
+                    subtitle = "Render album, track, and artist covers in silver-gelatin darkroom monochrome",
+                    trailing = {
+                        IosSwitch(
+                            checked = monochromeCovers,
+                            onCheckedChange = AppSettings::setMonochromeCovers,
+                        )
+                    },
+                    onClick = { AppSettings.setMonochromeCovers(!monochromeCovers) },
+                )
+            }
             val playerThemeTitle = stringResource(R.string.player_theme)
             row(playerThemeTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur") {
                 SettingsRow(
@@ -1415,6 +1437,32 @@ fun SettingsScreen(
             // sources are third-party services being reached on the user's
             // connection — which is the part worth being able to narrow.
             if (syncedLyrics) {
+                val lyricStyleTitle = "Lyrics style"
+                row(lyricStyleTitle, "reloc", "coding", "prettier", "lyrics", "rust", "python", "javascript") {
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = lyricStyleTitle,
+                        subtitle = if (relocLyricStyle == RelocLyricStyle.CODING) {
+                            "Live-typed Prettier syntax editor · blank start · OUTPUT drawer"
+                        } else {
+                            "Classic Apple-style synced and word-by-word lyrics"
+                        },
+                    )
+                    SegmentedControl(
+                        options = RelocLyricStyle.entries.map { it.label },
+                        selectedIndex = RelocLyricStyle.entries.indexOf(relocLyricStyle),
+                        onSelect = { AppSettings.setRelocLyricStyle(RelocLyricStyle.entries[it]) },
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+                    )
+                    if (relocLyricStyle == RelocLyricStyle.CODING) {
+                        SegmentedControl(
+                            options = RelocCodeLang.entries.map { it.label },
+                            selectedIndex = RelocCodeLang.entries.indexOf(relocCodeLang),
+                            onSelect = { AppSettings.setRelocCodeLang(RelocCodeLang.entries[it]) },
+                            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                        )
+                    }
+                }
                 val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
                 row(lyricsBlurTitle, "lyrics", "blur") {
                     SettingsRow(
@@ -1949,29 +1997,29 @@ fun SettingsScreen(
         if (section == null && searchQuery.isBlank()) {
         Text(
             text = buildAnnotatedString {
-                append("bitchord $version  ")
+                append("reloc $version  ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
+                withLink(LinkAnnotation.Url("https://github.com/zhilana/reloc-android", linkStyles)) {
+                    append("Reloc Android")
+                }
+                append("  ")
+                withLink(LinkAnnotation.Url("https://github.com/zhilana/reloc", linkStyles)) {
+                    append("Reloc CLI")
+                }
+                append("\nBased on ")
                 withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append("GitHub")
+                    append("BitChord")
                 }
-                append("  ")
+                append(" by ")
                 withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("Developer")
+                    append("kushagrasinghx")
                 }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
-                    append("Discord")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
-                    append("Website")
-                }
-                append("\n~YouTube Music & Listen Together Backend")
+                append(" · GPL-3.0")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2376,6 +2424,7 @@ internal fun AccountCard(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(52.dp).clip(CircleShape).thumbnailBorder(CircleShape),
+                colorFilter = relocCoverColorFilter(),
             )
         } else {
             Box(

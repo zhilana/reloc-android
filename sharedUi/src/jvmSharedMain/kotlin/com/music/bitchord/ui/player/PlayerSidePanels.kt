@@ -118,6 +118,9 @@ fun LyricsSidePanel(
                         onHideControls = {},
                         translationProgress = particleProgress,
                         centerFocus = true,
+                        trackTitle = song.title,
+                        trackArtist = song.artist,
+                        trackDurationText = song.durationText,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -168,6 +169,7 @@ private fun LibraryRow(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)),
+            colorFilter = relocCoverColorFilter(),
         )
         Column(Modifier.weight(1f)) {
             Text(

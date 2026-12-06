@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
 import com.music.bitchord.R
@@ -1001,6 +1002,7 @@ private fun ReleaseHeader(
                             )
                         }
                         .background(palette.elevated),
+                    colorFilter = relocCoverColorFilter(),
                 )
                 // Beside the still rather than inside its layer: a clip's
                 // TextureView takes no Compose mask, so it dissolves itself.
@@ -1040,6 +1042,7 @@ private fun ReleaseHeader(
                 contentScale = ContentScale.Crop,
                 onState = { artFailed = it is AsyncImagePainter.State.Error },
                 modifier = Modifier.matchParentSize(),
+                colorFilter = relocCoverColorFilter(),
             )
             // Animated cover art, inside the same frame. Always running:
             // unlike the player's sleeve there is no transport here to follow,
@@ -1520,6 +1523,7 @@ private fun PageBackground(
                 modifier = Modifier
                     .matchParentSize()
                     .background(palette.elevated),
+                colorFilter = relocCoverColorFilter(),
             )
 
             // Above the still art but below the scrim, so the scrim that
@@ -1555,6 +1559,7 @@ private fun PageBackground(
                         // Rectangle keeps the edges clamped to the picture's own
                         // colour rather than fading to transparent at the foot.
                         .blur(SOFT_FOOT_BLUR, BlurredEdgeTreatment.Rectangle),
+                    colorFilter = relocCoverColorFilter(),
                 )
             }
 
@@ -2090,6 +2095,7 @@ private fun CompactSongRow(
                     .clip(RoundedCornerShape(7.dp))
                     .thumbnailBorder(RoundedCornerShape(7.dp))
                     .background(palette.elevated),
+                colorFilter = relocCoverColorFilter(),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
@@ -2154,6 +2160,7 @@ private fun SuggestedSongRow(
                     .clip(RoundedCornerShape(8.dp))
                     .thumbnailBorder(RoundedCornerShape(8.dp))
                     .background(palette.elevated),
+                colorFilter = relocCoverColorFilter(),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
@@ -2284,6 +2291,7 @@ private fun TopReleaseCard(
                 .clip(coverShape)
                 .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
                 .background(palette.elevated),
+            colorFilter = relocCoverColorFilter(),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -2397,6 +2405,7 @@ private fun SectionCard(
                 .clip(RoundedCornerShape(10.dp))
                 .thumbnailBorder(RoundedCornerShape(10.dp))
                 .background(palette.elevated),
+            colorFilter = relocCoverColorFilter(),
         )
         Spacer(Modifier.height(8.dp))
         Text(

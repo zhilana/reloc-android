@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -817,6 +818,7 @@ internal fun Cover(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = base,
+            colorFilter = relocCoverColorFilter(),
         )
         fallbackText.isNotBlank() -> Box(base) { InitialTile(fallbackText, size, shape) }
         else -> Box(base.background(Color.White.copy(alpha = 0.10f)))

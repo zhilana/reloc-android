@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.ui.icons.BrokenHeart
 import com.music.bitchord.ui.icons.SfIcons
 import com.music.bitchord.ui.components.trackArtSize
@@ -985,6 +986,7 @@ internal fun SheetTrackHeader(
                 .clip(RoundedCornerShape(8.dp))
                 .thumbnailBorder(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
+            colorFilter = relocCoverColorFilter(),
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

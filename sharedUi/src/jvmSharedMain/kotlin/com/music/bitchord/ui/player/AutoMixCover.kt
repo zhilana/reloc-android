@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -296,6 +297,7 @@ fun rememberMiniAutoMixArtwork(
                     }
                 },
                 modifier = artworkModifier,
+                colorFilter = relocCoverColorFilter(),
             )
         }
     }
@@ -366,12 +368,24 @@ internal fun AutoMixGestureCover(
     Box(Modifier.fillMaxSize()) {
         AutoMixPlayerCover(art, matching?.let { AutoMixCoverFrames(it.base) }, Modifier.fillMaxSize())
         outgoing()?.let {
-            Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(
+                it,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                colorFilter = relocCoverColorFilter(),
+            )
         }
         val incoming = pair.gestureIncoming?.takeIf { pair.liveIncoming && !pair.sharesClip }?.image
         if (incoming != null) {
             val mask = autoMixIncomingMask(pair::reveal, pair.generation, polish = true, blur = true)
-            Image(incoming, contentDescription = null, modifier = Modifier.fillMaxSize().then(mask), contentScale = ContentScale.Crop)
+            Image(
+                incoming,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().then(mask),
+                contentScale = ContentScale.Crop,
+                colorFilter = relocCoverColorFilter(),
+            )
         } else if (!pair.sharesClip) {
             matching?.incoming?.let { AutoMixIncomingStill(it, pair::reveal, pair.generation) }
         }
@@ -382,7 +396,13 @@ internal fun AutoMixGestureCover(
 internal fun DecodedCover(result: DecodedAutoMixCover, modifier: Modifier) {
     val context = LocalPlatformContext.current
     val painter = result.painter ?: remember(result.image, context) { result.image.asPainter(context) }
-    Image(painter, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
+    Image(
+        painter,
+        contentDescription = null,
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+        colorFilter = relocCoverColorFilter(),
+    )
 }
 
 @Composable
@@ -394,6 +414,7 @@ internal fun AutoMixPlayerCover(art: PlayerArtwork, frames: AutoMixCoverFrames?,
             contentScale = ContentScale.Crop,
             onState = art::onState,
             modifier = artworkModifier,
+            colorFilter = relocCoverColorFilter(),
         )
     }
 }

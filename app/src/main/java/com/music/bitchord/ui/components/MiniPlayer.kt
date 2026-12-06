@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -532,7 +533,7 @@ internal fun MiniPlayerArtwork(song: Song, autoMixArtwork: (@Composable (String?
     if (autoMixArtwork != null) {
         autoMixArtwork(model, modifier)
     } else {
-        AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+        AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier, colorFilter = relocCoverColorFilter())
     }
 }
 

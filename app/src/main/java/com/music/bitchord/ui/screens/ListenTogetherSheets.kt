@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -161,6 +162,7 @@ internal fun GlowingAvatar(
                     .size(size)
                     .clip(CircleShape)
                     .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+                colorFilter = relocCoverColorFilter(),
             )
         } else {
             Box(
@@ -401,6 +403,7 @@ private fun PartySheetAvatar(url: String?, size: Dp = 40.dp) {
             model = url,
             contentDescription = null,
             modifier = Modifier.size(size).clip(CircleShape),
+            colorFilter = relocCoverColorFilter(),
         )
     } else {
         Box(
@@ -506,6 +509,7 @@ internal fun MemberAvatarStack(
                         model = avatar,
                         contentDescription = null,
                         modifier = Modifier.size(faceSize).clip(CircleShape),
+                        colorFilter = relocCoverColorFilter(),
                     )
                 } else {
                     Text(

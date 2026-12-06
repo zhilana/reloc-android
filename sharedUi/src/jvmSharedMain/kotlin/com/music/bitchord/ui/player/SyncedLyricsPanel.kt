@@ -33,6 +33,7 @@ fun SyncedLyricsPanel(
         onRevealControls = {},
         onHideControls = {},
         centerFocus = centerFocus,
+        allowCodingMode = false,
         modifier = modifier,
     )
 }

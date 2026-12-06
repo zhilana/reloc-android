@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -204,6 +205,7 @@ private fun ChannelRow(channel: AccountChannel, selected: Boolean, onClick: () -
                     .clip(CircleShape)
                     .thumbnailBorder(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
+                colorFilter = relocCoverColorFilter(),
             )
         } else {
             Box(

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.ui.icons.SfIcons
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
@@ -430,6 +431,7 @@ private fun DiscordAccountCard(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(52.dp).clip(CircleShape).thumbnailBorder(CircleShape),
+                    colorFilter = relocCoverColorFilter(),
                 )
             } else {
                 Box(
@@ -576,6 +578,7 @@ private fun RichPresencePreview(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(84.dp).clip(artShape).thumbnailBorder(artShape),
+                    colorFilter = relocCoverColorFilter(),
                 )
             } else {
                 Box(

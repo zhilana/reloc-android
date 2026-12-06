@@ -54,11 +54,12 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
+// Reloc darkroom monochrome ambient fallback (zero chromatic tint).
 private val FallbackColors = listOf(
-    Color(0xFF3A1C71),
-    Color(0xFFD76D77),
-    Color(0xFF2B5876),
-    Color(0xFFFFAF7B),
+    Color(0xFF0A0A0A),
+    Color(0xFF202020),
+    Color(0xFF141414),
+    Color(0xFF2E2E2E),
 )
 
 /** The four mesh colours, wrapped so the backdrop can skip recomposition. */
@@ -288,23 +289,12 @@ private const val BLOB_ALPHA = 0.85f
 const val MESH_CYCLE_MILLIS = 3_600
 
 /**
- * BitChord's own colours, for the surfaces that have no artwork to take them
- * from: the welcome pages and the sign-in card on Home. Starts on Apple
- * Music's red and wanders off from there.
+ * Reloc darkroom monochrome ambient palettes for welcome & sign-in cards.
  */
 val WelcomeMeshPalettes: List<MeshPalette> = listOf(
-    // Red, violet, ember.
-    MeshPalette(listOf(Color(0xFFFA2D48), Color(0xFF7B2FF7), Color(0xFFFF7A45), Color(0xFF2E1A8A))),
-    // Sunset.
-    MeshPalette(listOf(Color(0xFFFF4E8A), Color(0xFFFF9A3C), Color(0xFFE0245E), Color(0xFF6A1B9A))),
-    // Ocean.
-    MeshPalette(listOf(Color(0xFF1E88E5), Color(0xFF00BFA5), Color(0xFF5E35B1), Color(0xFF0D47A1))),
-    // Aurora.
-    MeshPalette(listOf(Color(0xFF00C853), Color(0xFF00B8D4), Color(0xFF7C4DFF), Color(0xFF1A237E))),
-    // Grape and rose.
-    MeshPalette(listOf(Color(0xFFD500F9), Color(0xFFFF4081), Color(0xFF651FFF), Color(0xFF4A148C))),
-    // Gold.
-    MeshPalette(listOf(Color(0xFFFFB300), Color(0xFFFF5252), Color(0xFFF06292), Color(0xFF6D2E46))),
+    MeshPalette(listOf(Color(0xFF0A0A0A), Color(0xFF262626), Color(0xFF161616), Color(0xFF363636))),
+    MeshPalette(listOf(Color(0xFF121212), Color(0xFF323232), Color(0xFF0C0C0C), Color(0xFF222222))),
+    MeshPalette(listOf(Color(0xFF080808), Color(0xFF1E1E1E), Color(0xFF2E2E2E), Color(0xFF141414))),
 )
 
 /**
@@ -477,18 +467,19 @@ private fun Color.shifted(hue: Float, lightness: Float): Color {
 private fun Color.hsl(): FloatArray =
     FloatArray(3).also { ColorUtils.colorToHSL(toArgb(), it) }
 
-/** Boost saturation and clamp lightness so any artwork yields a rich, non-muddy mesh. */
+/** Desaturate completely into subtle darkroom charcoal/silver gradient depth. */
 private fun Color.tuned(): Color {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(toArgb(), hsl)
-    hsl[1] = (hsl[1] * 1.35f).coerceAtMost(1f)
-    hsl[2] = hsl[2].coerceIn(0.28f, 0.58f)
+    hsl[1] = 0f
+    hsl[2] = hsl[2].coerceIn(0.06f, 0.24f)
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
 private fun Color.dimmed(): Color {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(toArgb(), hsl)
-    hsl[2] = 0.12f
+    hsl[1] = 0f
+    hsl[2] = 0.04f
     return Color(ColorUtils.HSLToColor(hsl))
 }

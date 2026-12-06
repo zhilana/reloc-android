@@ -52,6 +52,8 @@ import com.music.bitchord.data.model.CARD_ART_PX
 import com.music.bitchord.data.model.QueueEntryIdentity
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.theme.RelocMonochromeColorFilter
+import com.music.bitchord.ui.theme.RelocPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -301,7 +303,13 @@ private fun FullBlurTrackFade(image: ImageBitmap?, history: BlurLayers, draw: Bo
 @Composable
 private fun FullBlurImage(bitmap: ImageBitmap, modifier: Modifier) {
     val painter = remember(bitmap) { BitmapPainter(bitmap) }
-    Image(painter = painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+    Image(
+        painter = painter,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        colorFilter = RelocMonochromeColorFilter,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -508,8 +516,8 @@ internal fun ArtworkMeshBackdrop(
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.Black.copy(alpha = 0.06f),
-                    Color.Black.copy(alpha = 0.30f),
+                    Color.Black.copy(alpha = 0.24f),
+                    Color.Black.copy(alpha = 0.62f),
                 ),
             ),
         )
@@ -544,6 +552,7 @@ private fun DrawScope.drawMesh(mesh: ArtworkMesh, seamY: Float, alpha: Float) {
             dstOffset = IntOffset.Zero,
             dstSize = IntSize(width, seamY.roundToInt()),
             alpha = alpha,
+            colorFilter = RelocMonochromeColorFilter,
             filterQuality = FilterQuality.Low,
         )
     }
@@ -556,19 +565,20 @@ private fun DrawScope.drawMesh(mesh: ArtworkMesh, seamY: Float, alpha: Float) {
         dstOffset = IntOffset(0, seamY.roundToInt()),
         dstSize = IntSize(width, (size.height - seamY).roundToInt()),
         alpha = alpha,
+        colorFilter = RelocMonochromeColorFilter,
         filterQuality = FilterQuality.Low,
     )
 }
 
-/** The shade over the blurred cover, deepening toward the controls at the foot. */
+/** The shade over the blurred cover, deepening into Reloc darkroom obsidian. */
 private val FullArtworkScrim = Brush.verticalGradient(
-    0f to Color.Black.copy(alpha = 0.34f),
-    0.55f to Color.Black.copy(alpha = 0.48f),
-    1f to Color.Black.copy(alpha = 0.64f),
+    0f to Color.Black.copy(alpha = 0.56f),
+    0.55f to Color.Black.copy(alpha = 0.72f),
+    1f to Color.Black.copy(alpha = 0.88f),
 )
 
-/** Drawn only until an artwork has been read — never a colour anyone chose. */
-private val FallbackBackdrop = Color(0xFF121212)
+/** Drawn only until an artwork has been read — pure Reloc obsidian void. */
+private val FallbackBackdrop = RelocPalette.Void
 
 /** A screen cannot recover detail discarded here; small is the performance feature. */
 private const val FULL_BLUR_SOURCE_PX = 128

@@ -19,32 +19,43 @@ import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppFont
 
-// Apple Music's signature red. No longer the primary accent, but kept for the
-// spots (Replay's rank badge) that want that specific red regardless of theme.
-val AccentRed = Color(0xFFFA2D48)
+// Reloc darkroom monochrome accent (replaces Apple Music red on badges).
+val AccentRed = Color(0xFFE6E6E6)
 
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    background = Color.Black,
-    onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
-    onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
-    onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
+    primary = RelocPalette.White,
+    onPrimary = RelocPalette.Void,
+    secondary = RelocPalette.Silver,
+    onSecondary = RelocPalette.Void,
+    tertiary = RelocPalette.Ink,
+    onTertiary = RelocPalette.Void,
+    background = RelocPalette.Void,
+    onBackground = RelocPalette.Ink,
+    surface = RelocPalette.Surface,
+    onSurface = RelocPalette.Ink,
+    surfaceVariant = RelocPalette.Well,
+    onSurfaceVariant = RelocPalette.Dim,
+    surfaceContainerLowest = RelocPalette.Void,
+    surfaceContainerLow = RelocPalette.Surface,
+    surfaceContainer = RelocPalette.Well,
+    surfaceContainerHigh = RelocPalette.Elevated,
+    surfaceContainerHighest = Color(0xFF222222),
+    outline = RelocPalette.Hairline,
+    outlineVariant = Color(0xFF1C1C1C),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
-    onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
+    primary = RelocPalette.Void,
+    onPrimary = RelocPalette.White,
+    secondary = Color(0xFF3A3A3A),
+    onSecondary = RelocPalette.White,
+    background = Color(0xFFF8F8F8),
+    onBackground = RelocPalette.Void,
+    surface = Color(0xFFF2F2F2),
+    onSurface = RelocPalette.Void,
+    surfaceVariant = Color(0xFFE8E8E8),
+    onSurfaceVariant = Color(0xFF666666),
+    outline = Color(0xFFD6D6D6),
 )
 
 /**

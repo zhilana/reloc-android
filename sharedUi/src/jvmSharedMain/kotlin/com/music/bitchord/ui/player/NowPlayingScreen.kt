@@ -2674,6 +2674,9 @@ fun NowPlayingScreen(
                                     onPickLine = lyricPicker.pick,
                                     onTogglePick = lyricPicker.toggle,
                                     centerFocus = true,
+                                    trackTitle = song.title,
+                                    trackArtist = song.artist,
+                                    trackDurationText = song.durationText,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -4362,6 +4365,9 @@ fun NowPlayingScreen(
                                         picked = lyricPicker.picks,
                                         onPickLine = lyricPicker.pick,
                                         onTogglePick = lyricPicker.toggle,
+                                        trackTitle = song.title,
+                                        trackArtist = song.artist,
+                                        trackDurationText = song.durationText,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }

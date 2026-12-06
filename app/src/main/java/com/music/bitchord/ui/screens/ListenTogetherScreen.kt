@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import com.music.bitchord.ui.icons.SfIcons
 import android.content.Intent
 import android.text.format.DateFormat
@@ -1006,6 +1007,7 @@ private fun PartyAvatar(url: String?, size: Dp = ICON_SIZE) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(size).clip(CircleShape),
+            colorFilter = relocCoverColorFilter(),
         )
     } else {
         Icon(
@@ -1038,6 +1040,7 @@ private fun MemberRow(member: PartyMember, isYou: Boolean, canKick: Boolean = fa
                     model = member.avatarUrl,
                     contentDescription = null,
                     modifier = Modifier.size(32.dp).clip(CircleShape),
+                    colorFilter = relocCoverColorFilter(),
                 )
             } else {
                 Text(

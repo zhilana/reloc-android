@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,6 +102,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
                     model = member.avatarUrl,
                     contentDescription = null,
                     modifier = Modifier.size(40.dp).clip(CircleShape),
+                    colorFilter = relocCoverColorFilter(),
                 )
             } else {
                 Text(

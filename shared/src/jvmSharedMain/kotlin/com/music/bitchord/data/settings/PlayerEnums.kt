@@ -45,3 +45,19 @@ enum class LastPlayerScreen {
     LYRICS,
     QUEUE,
 }
+
+/** Visual presentation style for the fullscreen lyrics panel (Reloc). */
+enum class RelocLyricStyle(val label: String) {
+    /** Upstream Apple Music-style synced / word-by-word lyrics. */
+    ORIGINAL("Original"),
+
+    /** Live-typed Prettier syntax-highlighted code editor with zero upcoming spoilers & OUTPUT. */
+    CODING("Coding"),
+}
+
+/** Syntax language rendered by [RelocLyricStyle.CODING]. */
+enum class RelocCodeLang(val label: String, val shortLabel: String, val ext: String, val statusName: String) {
+    RUST("Rust", "Rust", "rs", "rust"),
+    PYTHON("Python", "Py", "py", "python"),
+    JAVASCRIPT("JavaScript", "JS", "js", "javascript"),
+}

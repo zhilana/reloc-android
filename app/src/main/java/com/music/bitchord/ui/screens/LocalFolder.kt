@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -523,6 +524,7 @@ private fun SongGridCard(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    colorFilter = relocCoverColorFilter(),
                 )
             }
             if (isCurrent && isPlaying) {
@@ -564,6 +566,7 @@ private fun ArtistAvatar(group: LocalGroup, modifier: Modifier) {
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
+                colorFilter = relocCoverColorFilter(),
             )
         }
     }
@@ -703,6 +706,7 @@ private fun AlbumGridCard(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    colorFilter = relocCoverColorFilter(),
                 )
             }
         }
@@ -755,6 +759,7 @@ private fun AlbumRow(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    colorFilter = relocCoverColorFilter(),
                 )
             }
         }
