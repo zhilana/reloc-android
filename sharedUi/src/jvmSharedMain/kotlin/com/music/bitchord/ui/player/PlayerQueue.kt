@@ -1,8 +1,10 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.LocalRelocMonochromeCovers
+import com.music.bitchord.ui.theme.RelocAsciiCover
 import com.music.bitchord.ui.theme.RelocCornerSm
 import com.music.bitchord.ui.theme.RelocCornerXs
-import com.music.bitchord.ui.theme.RelocPalette
+import com.music.bitchord.ui.theme.relocColors
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
@@ -513,6 +515,7 @@ internal fun InlineQueue(
         }
     }
 
+    val colors = relocColors()
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -527,7 +530,7 @@ internal fun InlineQueue(
                     fontWeight = FontWeight.W800,
                     letterSpacing = 1.6.sp,
                 ),
-                color = Color.White,
+                color = colors.white,
                 modifier = Modifier.weight(1f),
             )
             if (selectionState.active) {
@@ -541,11 +544,11 @@ internal fun InlineQueue(
                             fontFamily = FontFamily.Monospace,
                             letterSpacing = 0.8.sp,
                         ),
-                        color = Color.White,
+                        color = colors.white,
                     )
                 }
                 IconButton(onClick = selectionState::clear) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.queue_close_selection), tint = Color.White)
+                    Icon(BitChordIcons.Close, contentDescription = stringResource(Res.string.queue_close_selection), tint = colors.white)
                 }
             } else if (selection != null) {
                 val selectShape = RoundedCornerShape(RelocCornerXs)
@@ -556,10 +559,10 @@ internal fun InlineQueue(
                         fontWeight = FontWeight.W700,
                         letterSpacing = 0.9.sp,
                     ),
-                    color = Color.White.copy(alpha = if (controlsLocked) 0.25f else 0.82f),
+                    color = colors.white.copy(alpha = if (controlsLocked) 0.25f else 0.82f),
                     modifier = Modifier
                         .clip(selectShape)
-                        .border(1.dp, Color.White.copy(alpha = if (controlsLocked) 0.12f else 0.22f), selectShape)
+                        .border(1.dp, colors.white.copy(alpha = if (controlsLocked) 0.12f else 0.22f), selectShape)
                         .clickable(enabled = !controlsLocked, onClick = selectionState::start)
                         .padding(horizontal = 9.dp, vertical = 4.dp),
                 )
@@ -570,7 +573,7 @@ internal fun InlineQueue(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(RelocPalette.Hairline),
+                .background(colors.hairline),
         )
         Spacer(Modifier.height(4.dp))
         Box(
@@ -849,6 +852,7 @@ private fun QueueHeading(
     hasClearAction: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
+    val colors = relocColors()
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -858,7 +862,7 @@ private fun QueueHeading(
                     fontWeight = FontWeight.W700,
                     letterSpacing = 1.1.sp,
                 ),
-                color = RelocPalette.Silver,
+                color = colors.silver,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -870,7 +874,7 @@ private fun QueueHeading(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(RelocPalette.Hairline),
+                .background(colors.hairline),
         )
     }
 }
@@ -898,12 +902,13 @@ private fun QueueHeadingActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QueueAddAllButton(locked: Boolean, onClick: () -> Unit) {
+    val colors = relocColors()
     val label = stringResource(Res.string.queue_add_all_to_playlist)
     TooltipBox(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
         tooltip = {
-            PlainTooltip(containerColor = Color(0xFF282828), contentColor = Color.White) {
-                Text(label, color = Color.White)
+            PlainTooltip(containerColor = colors.surfaceElevated, contentColor = colors.white) {
+                Text(label, color = colors.white)
             }
         },
         state = rememberTooltipState(),
@@ -914,7 +919,7 @@ private fun QueueAddAllButton(locked: Boolean, onClick: () -> Unit) {
             Icon(
                 Icons.AutoMirrored.Rounded.PlaylistAdd,
                 contentDescription = label,
-                tint = Color.White.copy(alpha = if (locked) 0.25f else 0.75f),
+                tint = colors.white.copy(alpha = if (locked) 0.25f else 0.75f),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -923,6 +928,7 @@ private fun QueueAddAllButton(locked: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> Unit) {
+    val colors = relocColors()
     val shape = RoundedCornerShape(RelocCornerXs)
     Text(
         text = stringResource(Res.string.clear).uppercase(Locale.getDefault()),
@@ -932,10 +938,10 @@ private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> U
             fontWeight = FontWeight.W700,
             letterSpacing = 0.85.sp,
         ),
-        color = Color.White.copy(alpha = if (locked) 0.25f else 0.78f),
+        color = colors.white.copy(alpha = if (locked) 0.25f else 0.78f),
         modifier = Modifier
             .clip(shape)
-            .border(1.dp, Color.White.copy(alpha = if (locked) 0.10f else 0.22f), shape)
+            .border(1.dp, colors.white.copy(alpha = if (locked) 0.10f else 0.22f), shape)
             .clickable(enabled = !locked, onClick = onClear)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     )
@@ -947,6 +953,7 @@ private fun AutoplayHeading(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
+    val colors = relocColors()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -959,7 +966,7 @@ private fun AutoplayHeading(
             Icon(
                 BitChordIcons.Infinity,
                 contentDescription = null,
-                tint = RelocPalette.Silver,
+                tint = colors.silver,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(8.dp))
@@ -971,14 +978,14 @@ private fun AutoplayHeading(
                         fontWeight = FontWeight.W700,
                         letterSpacing = 1.1.sp,
                     ),
-                    color = Color.White,
+                    color = colors.white,
                 )
                 Text(
                     text = stringResource(
                         if (hasTracks) Res.string.autoplay_queue_description else Res.string.autoplay_empty_description,
                     ),
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
-                    color = RelocPalette.Dim,
+                    color = colors.dim,
                 )
             }
             QueueHeadingActions(content = trailing)
@@ -988,7 +995,7 @@ private fun AutoplayHeading(
             Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(RelocPalette.Hairline),
+                .background(colors.hairline),
         )
     }
 }
@@ -1251,16 +1258,18 @@ private fun InlineQueueRow(
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
 ) {
+    val colors = relocColors()
+    val hairlineColor = colors.hairline
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val rowShape = RoundedCornerShape(RelocCornerSm)
-    val thumbShape = RoundedCornerShape(3.dp)
+    val thumbShape = RoundedCornerShape(2.dp)
 
     val handle: @Composable () -> Unit = {
         if (draggable) {
             Icon(
                 Icons.Rounded.DragHandle,
                 contentDescription = stringResource(Res.string.drag_to_reorder),
-                tint = Color(0xFF666666),
+                tint = colors.ash,
                 modifier = Modifier
                     .size(20.dp)
                     .alpha(if (controlsVisible) 1f else 0f)
@@ -1290,20 +1299,20 @@ private fun InlineQueueRow(
             .clip(rowShape)
             .background(
                 when {
-                    lifted -> Color(0xFF1A1A1A)
-                    selectionChecked == true -> RelocPalette.Well
+                    lifted -> colors.surfaceElevated
+                    selectionChecked == true -> colors.well
                     else -> Color.Transparent
                 },
             )
             .then(
-                if (lifted) Modifier.border(1.dp, Color(0xFF3A3A3A), rowShape)
+                if (lifted) Modifier.border(1.dp, colors.hairlineStrong, rowShape)
                 else Modifier,
             )
             .drawBehind {
                 if (showBottomHairline && !lifted) {
                     val stroke = 1.dp.toPx()
                     drawRect(
-                        color = Color(0xFF1E1E1E),
+                        color = hairlineColor,
                         topLeft = Offset(0f, size.height - stroke),
                         size = Size(size.width, stroke),
                     )
@@ -1337,33 +1346,44 @@ private fun InlineQueueRow(
                     fontSize = 11.sp,
                     letterSpacing = 0.sp,
                 ),
-                color = if (rowIndexLabel == "~") Color(0xFF666666) else RelocPalette.Dim,
+                color = if (rowIndexLabel == "~") colors.ash else colors.dim,
                 maxLines = 1,
                 modifier = Modifier.width(24.dp),
             )
         }
-        AsyncImage(
-            model = rememberRemoteArtworkUrl(song),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .trackArtSize(42.dp, song.isVideo)
-                .clip(thumbShape)
-                .background(RelocPalette.Well)
-                .border(1.dp, Color(0xFF282828), thumbShape),
-            colorFilter = relocCoverColorFilter(),
-        )
+        val artworkUrl = rememberRemoteArtworkUrl(song)
+        val thumbModifier = Modifier
+            .trackArtSize(42.dp, song.isVideo)
+            .clip(thumbShape)
+            .background(colors.well)
+            .border(1.dp, colors.hairline, thumbShape)
+        if (LocalRelocMonochromeCovers.current) {
+            RelocAsciiCover(
+                url = artworkUrl,
+                modifier = thumbModifier,
+                cols = 10,
+                rows = 8,
+            )
+        } else {
+            AsyncImage(
+                model = artworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = thumbModifier,
+                colorFilter = relocCoverColorFilter(),
+            )
+        }
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.94f),
+                color = colors.white.copy(alpha = 0.94f),
             )
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.bodyMedium,
-                color = RelocPalette.Dim,
+                color = colors.dim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1378,7 +1398,7 @@ private fun InlineQueueRow(
                     fontSize = 11.sp,
                     letterSpacing = 0.2.sp,
                 ),
-                color = Color(0xFF6E6E6E),
+                color = colors.ash,
                 maxLines = 1,
             )
             Spacer(Modifier.width(4.dp))

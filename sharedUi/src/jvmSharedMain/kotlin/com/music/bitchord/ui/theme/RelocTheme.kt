@@ -1,36 +1,93 @@
 package com.music.bitchord.ui.theme
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.sin
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /**
- * Reloc darkroom monochrome palette tokens (`r == g == b` across every surface).
- * Shared across `sharedUi` and `app` so backdrops, shells, and monochrome covers
- * stay completely free of chromatic tint — reserving color strictly for the
- * syntax tokens inside `Coding` lyrics mode.
+ * Semantic Reloc monochrome theme tokens (`r == g == b` across every surface).
+ * Reloc ships with two crisp ASCII/darkroom themes:
+ * - [RelocDarkColors] (Darkroom Obsidian: `#060606` void, `#FFFFFF` ink)
+ * - [RelocLightColors] (Paper Ink: `#F5F5F5` paper, `#060606` ink)
+ */
+data class RelocColors(
+    val void: Color,
+    val surface: Color,
+    val well: Color,
+    val elevated: Color,
+    val hairline: Color,
+    val hairlineStrong: Color,
+    val ash: Color,
+    val dim: Color,
+    val silver: Color,
+    val ink: Color,
+    val white: Color,
+    val isDark: Boolean,
+)
+
+val RelocDarkColors = RelocColors(
+    void = Color(0xFF060606),
+    surface = Color(0xFF0C0C0C),
+    well = Color(0xFF141414),
+    elevated = Color(0xFF1A1A1A),
+    hairline = Color(0xFF242424),
+    hairlineStrong = Color(0xFF343434),
+    ash = Color(0xFF4E4E4E),
+    dim = Color(0xFF848484),
+    silver = Color(0xFFC0C0C0),
+    ink = Color(0xFFEEEEEE),
+    white = Color(0xFFFFFFFF),
+    isDark = true,
+)
+
+val RelocLightColors = RelocColors(
+    void = Color(0xFFF5F5F5),
+    surface = Color(0xFFFFFFFF),
+    well = Color(0xFFEBEBEB),
+    elevated = Color(0xFFE0E0E0),
+    hairline = Color(0xFFCCCCCC),
+    hairlineStrong = Color(0xFF9E9E9E),
+    ash = Color(0xFFA8A8A8),
+    dim = Color(0xFF6B6B6B),
+    silver = Color(0xFF3A3A3A),
+    ink = Color(0xFF141414),
+    white = Color(0xFF060606),
+    isDark = false,
+)
+
+/** Active Reloc theme polarity (`true` = Darkroom Obsidian, `false` = Paper Ink). */
+val LocalRelocDarkTheme = compositionLocalOf { true }
+
+/** Returns the active Reloc theme color tokens for either Darkroom or Paper mode. */
+@Composable
+fun relocColors(): RelocColors =
+    if (LocalRelocDarkTheme.current) RelocDarkColors else RelocLightColors
+
+/**
+ * Legacy static alias for Reloc darkroom monochrome palette tokens (`r == g == b`).
  */
 object RelocPalette {
     val Void = Color(0xFF060606)
@@ -46,11 +103,11 @@ object RelocPalette {
     val White = Color(0xFFFFFFFF)
 }
 
-/** Architectural darkroom corner radii used across cards, artwork, and inputs. */
-val RelocCornerXs: Dp = 2.dp
-val RelocCornerSm: Dp = 4.dp
-val RelocCornerMd: Dp = 6.dp
-val RelocCornerLg: Dp = 8.dp
+/** Sharp ASCII/terminal corner radii used across cards, artwork, and inputs. */
+val RelocCornerXs: Dp = 0.dp
+val RelocCornerSm: Dp = 2.dp
+val RelocCornerMd: Dp = 2.dp
+val RelocCornerLg: Dp = 4.dp
 
 /** Clips, fills, and outlines a surface with a crisp Reloc 1dp darkroom hairline. */
 fun Modifier.relocCard(
@@ -85,13 +142,12 @@ fun relocCoverColorFilter(): ColorFilter? =
 private data class RelocStar(
     val xFrac: Float,
     val yFrac: Float,
-    val radiusDp: Float,
-    val baseAlpha: Float,
-    val peakAlpha: Float,
-    val phaseRad: Double,
-    val cycles: Int,
-    val isGlint: Boolean,
+    val phaseStep: Int,
+    val period: Int,
+    val isBright: Boolean,
 )
+
+private val ASCII_STAR_FRAMES = arrayOf(".", ".", "+", "*", "+", ".")
 
 private fun buildRelocStars(count: Int): List<RelocStar> {
     var seed = 1384729157L
@@ -100,49 +156,53 @@ private fun buildRelocStars(count: Int): List<RelocStar> {
         return seed.toFloat() / 2147483647f
     }
     return List(count) { index ->
-        val isGlint = index % 7 == 2
-        val base = if (isGlint) 0.14f + nextFloat() * 0.12f else 0.07f + nextFloat() * 0.16f
-        val peak = (base + 0.18f + nextFloat() * 0.34f).coerceAtMost(0.72f)
         RelocStar(
-            xFrac = 0.03f + nextFloat() * 0.94f,
-            yFrac = 0.03f + nextFloat() * 0.94f,
-            radiusDp = if (isGlint) 1.0f + nextFloat() * 0.45f else 0.55f + nextFloat() * 0.65f,
-            baseAlpha = base,
-            peakAlpha = peak,
-            phaseRad = nextFloat().toDouble() * 2.0 * PI,
-            cycles = 1 + (index % 3),
-            isGlint = isGlint,
+            xFrac = 0.04f + nextFloat() * 0.92f,
+            yFrac = 0.04f + nextFloat() * 0.92f,
+            phaseStep = (nextFloat() * 24f).toInt(),
+            period = 4 + (index % 5),
+            isBright = index % 5 == 0,
         )
     }
 }
 
 /**
- * Sparse, subtle pure-white darkroom stardust dots and occasional faint 4-point
- * cross glints (`✦`). Uses deterministic seeded coordinates and wraps smoothly
- * when [active] is `true`; renders static dim dust when [active] is `false`.
+ * Stepped low-FPS (~6 FPS) ASCII stardust (`.`, `+`, `*`) drawn with crisp
+ * monospace characters that snap frame-by-frame instead of smooth fades.
+ * Automatically adapts to Darkroom and Paper themes.
  */
 @Composable
 fun RelocStardustOverlay(
     modifier: Modifier = Modifier,
-    count: Int = 28,
+    count: Int = 22,
     active: Boolean = true,
 ) {
     if (count <= 0) return
+    val colors = relocColors()
     val stars = remember(count) { buildRelocStars(count) }
-    val progress = if (active) {
-        val transition = rememberInfiniteTransition(label = "relocStardust")
-        val value by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 9600, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "relocStardustPhase",
+    val measurer = rememberTextMeasurer()
+    val glyphStyle = remember {
+        TextStyle(
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
         )
-        value
-    } else {
-        0f
+    }
+    val layouts = remember(measurer, glyphStyle) {
+        mapOf(
+            "." to measurer.measure(".", glyphStyle),
+            "+" to measurer.measure("+", glyphStyle),
+            "*" to measurer.measure("*", glyphStyle),
+        )
+    }
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        while (true) {
+            delay(170L) // ~6 FPS choppy ASCII twinkle cadence
+            tick = (tick + 1) and 0x7FFF
+        }
     }
 
     Canvas(modifier = modifier) {
@@ -150,45 +210,27 @@ fun RelocStardustOverlay(
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
         for (star in stars) {
-            val alpha = if (active) {
-                val wave = 0.5f + 0.5f * sin(progress.toDouble() * star.cycles * 2.0 * PI + star.phaseRad).toFloat()
-                star.baseAlpha + (star.peakAlpha - star.baseAlpha) * wave * wave
+            val frameIdx = if (active) {
+                ((tick / star.period) + star.phaseStep) % ASCII_STAR_FRAMES.size
             } else {
-                star.baseAlpha
+                star.phaseStep % 2
             }
-            val cx = star.xFrac * w
-            val cy = star.yFrac * h
-            val r = star.radiusDp.dp.toPx()
-            if (star.isGlint) {
-                val arm = r * 3.1f
-                val stroke = (r * 0.55f).coerceAtLeast(0.8f)
-                val glintColor = RelocPalette.White.copy(alpha = alpha * 0.72f)
-                drawLine(
-                    color = glintColor,
-                    start = Offset(cx - arm, cy),
-                    end = Offset(cx + arm, cy),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = glintColor,
-                    start = Offset(cx, cy - arm),
-                    end = Offset(cx, cy + arm),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-                drawCircle(
-                    color = RelocPalette.White.copy(alpha = alpha),
-                    radius = r * 0.72f,
-                    center = Offset(cx, cy),
-                )
-            } else {
-                drawCircle(
-                    color = RelocPalette.White.copy(alpha = alpha),
-                    radius = r,
-                    center = Offset(cx, cy),
-                )
+            val ch = ASCII_STAR_FRAMES[frameIdx]
+            val layout = layouts[ch] ?: continue
+            val alpha = when {
+                !active -> 0.16f
+                ch == "*" -> if (star.isBright) 0.56f else 0.36f
+                ch == "+" -> if (star.isBright) 0.34f else 0.24f
+                else -> 0.14f
             }
+            drawText(
+                textLayoutResult = layout,
+                color = colors.white.copy(alpha = alpha),
+                topLeft = Offset(
+                    x = (star.xFrac * w - layout.size.width * 0.5f).coerceIn(0f, (w - layout.size.width).coerceAtLeast(0f)),
+                    y = (star.yFrac * h - layout.size.height * 0.5f).coerceIn(0f, (h - layout.size.height).coerceAtLeast(0f)),
+                ),
+            )
         }
     }
 }

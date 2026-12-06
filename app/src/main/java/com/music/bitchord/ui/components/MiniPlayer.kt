@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.theme.LocalRelocMonochromeCovers
+import com.music.bitchord.ui.theme.RelocAsciiCover
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
@@ -470,10 +474,10 @@ fun MiniPlayer(
                         ) {
                             PlayerPlayPauseGlyph(
                                 motion = playPauseMotion,
-                                play = Icons.Rounded.PlayArrow,
-                                pause = Icons.Rounded.Pause,
-                                playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                                pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
+                                play = BitChordIcons.Play,
+                                pause = BitChordIcons.Pause,
+                                playPainter = rememberVectorPainter(BitChordIcons.Play),
+                                pausePainter = rememberVectorPainter(BitChordIcons.Pause),
                                 contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                                 tint = playFg,
                                 modifier = Modifier.size(PLAY_GLYPH_SIZE),
@@ -515,7 +519,14 @@ fun MiniPlayer(
 internal fun MiniPlayerArtwork(song: Song, autoMixArtwork: (@Composable (String?, Modifier) -> Unit)?) {
     val model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
     val modifier = Modifier.fillMaxSize()
-    if (autoMixArtwork != null) {
+    if (LocalRelocMonochromeCovers.current) {
+        RelocAsciiCover(
+            url = model,
+            cols = 10,
+            rows = 8,
+            modifier = modifier,
+        )
+    } else if (autoMixArtwork != null) {
         autoMixArtwork(model, modifier)
     } else {
         AsyncImage(

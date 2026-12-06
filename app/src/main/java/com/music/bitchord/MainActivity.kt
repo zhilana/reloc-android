@@ -883,7 +883,7 @@ private fun BitChordApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
+        dark = !darkTheme && route != AppRoute.Replay && replayStory == null,
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()

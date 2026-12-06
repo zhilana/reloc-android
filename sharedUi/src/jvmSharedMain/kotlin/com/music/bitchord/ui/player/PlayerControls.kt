@@ -20,7 +20,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import dev.chrisbanes.haze.HazeState
 import com.music.bitchord.ui.components.liveMenuFrost
+import com.music.bitchord.ui.theme.RELOC_ASCII_SPINNER
 import com.music.bitchord.ui.theme.RelocPalette
+import com.music.bitchord.ui.theme.relocColors
+import com.music.bitchord.ui.theme.rememberAsciiTick
 import com.music.bitchord.playback.PlaybackPosition
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.mutableStateOf
@@ -157,18 +160,26 @@ private const val SHUFFLE_TAP_WINDOW_MS = 400L
  */
 private const val AUTOPLAY_TAP_WINDOW_MS = 700L
 
-// Pure neutral monochrome darkroom control surfaces (`r == g == b`).
-private val RelocDockBg = Color(0xFF121212)
-private val RelocDockBorder = Color(0xFF262626)
-private val RelocTrackInactive = Color(0xFF2A2A2A)
-private val RelocTrackMarker = Color(0xFF6E6E6E)
-private val RelocVolumeActive = Color(0xFFD8D8D8)
-private val RelocTimeInk = Color(0xFFA0A0A0)
-private val RelocRimTop = Color(0xFF3A3A3A)
-private val RelocRimBottom = Color(0xFF222222)
-private val RelocControlShape = RoundedCornerShape(6.dp)
-private val RelocDockShape = RoundedCornerShape(8.dp)
-private val RelocPlayButtonShape = RoundedCornerShape(8.dp)
+// Theme-aware pure neutral monochrome control tokens (`r == g == b` in Darkroom & Paper).
+@Composable
+private fun relocDockBg(): Color = relocColors().surface
+@Composable
+private fun relocDockBorder(): Color = relocColors().hairline
+@Composable
+private fun relocTrackInactive(): Color = relocColors().hairline
+@Composable
+private fun relocTrackMarker(): Color = relocColors().dim
+@Composable
+private fun relocVolumeActive(): Color = relocColors().ink
+@Composable
+private fun relocTimeInk(): Color = relocColors().dim
+@Composable
+private fun relocRimTop(): Color = relocColors().hairlineStrong
+@Composable
+private fun relocRimBottom(): Color = relocColors().hairline
+private val RelocControlShape = RoundedCornerShape(2.dp)
+private val RelocDockShape = RoundedCornerShape(2.dp)
+private val RelocPlayButtonShape = RoundedCornerShape(2.dp)
 
 /**
  * "Playing from …", "Played by …" or the radio station — what the player is
@@ -198,19 +209,24 @@ internal fun PlaybackOriginCaption(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val colors = relocColors()
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall.copy(
             fontFamily = FontFamily.Monospace,
             fontSize = 10.sp,
             letterSpacing = 0.7.sp,
-            shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.65f),
-                offset = Offset(0f, 1f),
-                blurRadius = 3f,
-            ),
+            shadow = if (colors.isDark) {
+                Shadow(
+                    color = Color.Black.copy(alpha = 0.65f),
+                    offset = Offset(0f, 1f),
+                    blurRadius = 3f,
+                )
+            } else {
+                Shadow.None
+            },
         ),
-        color = RelocPalette.Silver.copy(alpha = 0.80f),
+        color = colors.silver.copy(alpha = 0.82f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
@@ -255,6 +271,10 @@ internal fun PlayerScrubber(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
+    val colors = relocColors()
+    val handleHaloColor = colors.void.copy(alpha = 0.9f)
+    val handleCoreColor = colors.white
+    val timeInk = relocTimeInk()
     Column(Modifier.fillMaxWidth()) {
         val showHandle = !loading && !mixing && mixPulse.cover < 0.05f
         Box(
@@ -269,12 +289,12 @@ internal fun PlayerScrubber(
                         val cx = (size.width * fraction).coerceIn(handleRadius, (size.width - handleRadius).coerceAtLeast(handleRadius))
                         val cy = size.height * 0.5f
                         drawCircle(
-                            color = RelocPalette.Void.copy(alpha = 0.9f),
+                            color = handleHaloColor,
                             radius = haloRadius,
                             center = Offset(cx, cy),
                         )
                         drawCircle(
-                            color = RelocPalette.White,
+                            color = handleCoreColor,
                             radius = handleRadius,
                             center = Offset(cx, cy),
                         )
@@ -292,9 +312,9 @@ internal fun PlayerScrubber(
                 idleHeight = 2.5.dp,
                 activeHeight = 4.dp,
                 vibrant = false,
-                activeColor = RelocPalette.White,
-                inactiveColor = RelocTrackInactive,
-                markerColor = RelocTrackMarker,
+                activeColor = colors.white,
+                inactiveColor = relocTrackInactive(),
+                markerColor = relocTrackMarker(),
             )
         }
         Box(
@@ -317,7 +337,7 @@ internal fun PlayerScrubber(
                 Text(
                     text = formatTime((shown * durationMs).toLong()),
                     style = timeStyle,
-                    color = RelocTimeInk,
+                    color = timeInk,
                 )
                 Text(
                     text = if (showTotalDuration && totalDuration != null) {
@@ -326,7 +346,7 @@ internal fun PlayerScrubber(
                         "-" + formatTime(durationMs - (shown * durationMs).toLong())
                     },
                     style = timeStyle,
-                    color = RelocTimeInk,
+                    color = timeInk,
                 )
             }
             // Pinned to the box's own centre rather than squeezed into the gap
@@ -356,6 +376,7 @@ internal fun PlayerScrubber(
  */
 @Composable
 private fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
+    val colors = relocColors()
     Text(
         text = stringResource(Res.string.mixing),
         modifier = modifier
@@ -378,7 +399,7 @@ private fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
             fontSize = 10.5.sp,
             letterSpacing = 0.8.sp,
         ),
-        color = RelocPalette.Ink,
+        color = colors.ink,
         maxLines = 1,
     )
 }
@@ -482,22 +503,27 @@ private fun NerdStatsLines(song: Song) {
     // stretch of an animated cover — sky, snow, a pale sleeve — washes it out
     // entirely. The shadow costs nothing on a dark background and is what
     // keeps it legible on a bright one.
+    val colors = relocColors()
     val nerdStyle = MaterialTheme.typography.labelSmall.copy(
         fontFamily = FontFamily.Monospace,
         fontSize = 10.sp,
         letterSpacing = 0.3.sp,
-        shadow = Shadow(
-            color = Color.Black.copy(alpha = 0.65f),
-            offset = Offset(0f, 1f),
-            blurRadius = 3f,
-        ),
+        shadow = if (colors.isDark) {
+            Shadow(
+                color = Color.Black.copy(alpha = 0.65f),
+                offset = Offset(0f, 1f),
+                blurRadius = 3f,
+            )
+        } else {
+            Shadow.None
+        },
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         nerdStats?.describe()?.let { stats ->
             Text(
                 text = stats,
                 style = nerdStyle,
-                color = Color.White.copy(alpha = 0.65f),
+                color = colors.white.copy(alpha = 0.65f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -532,7 +558,7 @@ private fun NerdStatsLines(song: Song) {
                 // Dimmer than the measured line above it: that one describes
                 // the audio, this one describes the app, and the ranking
                 // should show.
-                color = Color.White.copy(alpha = 0.5f),
+                color = colors.white.copy(alpha = 0.5f),
                 // The detailed line runs long on a phone: a second line rather
                 // than an ellipsis through the part that says what the mix is.
                 maxLines = 2,
@@ -608,6 +634,7 @@ internal fun BestPartPill(
             shrinkVertically(tween(BEST_PART_FADE_MS, delayMillis = BEST_PART_FADE_MS / 2)),
         modifier = modifier,
     ) {
+        val colors = relocColors()
         val shape = RelocControlShape
         val label = stringResource(Res.string.best_part)
         val description = stringResource(Res.string.best_part_description)
@@ -616,7 +643,7 @@ internal fun BestPartPill(
                 .padding(top = 8.dp)
                 .clip(shape)
                 .glassFrost(hazeState, flat = reduceDynamicBlur || overlayOpen() || autoMixHold())
-                .border(1.dp, RelocPalette.HairlineStrong, shape)
+                .border(1.dp, colors.hairlineStrong, shape)
                 .clickable(role = Role.Button) {
                     val target = at ?: return@clickable
                     haptics.play(Haptic.Tap)
@@ -632,7 +659,7 @@ internal fun BestPartPill(
                 Icon(
                     imageVector = BitChordIcons.MusicNote,
                     contentDescription = null,
-                    tint = RelocPalette.White,
+                    tint = colors.white,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(5.dp))
@@ -643,7 +670,7 @@ internal fun BestPartPill(
                         letterSpacing = 0.6.sp,
                     ),
                     fontWeight = FontWeight.SemiBold,
-                    color = RelocPalette.White,
+                    color = colors.white,
                     maxLines = 1,
                 )
             }
@@ -720,22 +747,27 @@ internal fun TransportRow(
             skipMotion = previousMotion,
             skipPrevious = true,
         )
+        val colors = relocColors()
         if (isLoading) {
             // Same footprint as the play/pause target — a smaller box here
             // would shunt everything below it on every load.
+            val spinTick = rememberAsciiTick(fps = 8, active = animationsActive && !reduceAnimation)
+            val spinGlyph = RELOC_ASCII_SPINNER[spinTick % RELOC_ASCII_SPINNER.size]
             Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
                         .size(playBoxSize)
                         .clip(RelocPlayButtonShape)
-                        .background(RelocDockBg)
-                        .border(1.dp, RelocPalette.HairlineStrong, RelocPlayButtonShape),
+                        .background(relocDockBg())
+                        .border(1.dp, colors.hairlineStrong, RelocPlayButtonShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        color = RelocPalette.White,
-                        strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(if (compact) 22.dp else 26.dp),
+                    Text(
+                        text = spinGlyph.toString(),
+                        color = colors.white,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        fontSize = if (compact) 22.sp else 26.sp,
                     )
                 }
             }
@@ -760,7 +792,7 @@ internal fun TransportRow(
                     modifier = Modifier
                         .size(playBoxSize)
                         .clip(RelocPlayButtonShape)
-                        .background(RelocPalette.White),
+                        .background(colors.white),
                     contentAlignment = Alignment.Center,
                 ) {
                     ExpandedPlayPauseGlyph(
@@ -769,7 +801,7 @@ internal fun TransportRow(
                         playPainter = painterResource(Res.drawable.ic_player_play),
                         pausePainter = painterResource(Res.drawable.ic_player_pause),
                         contentDescription = playDescription,
-                        tint = RelocPalette.Void,
+                        tint = colors.void,
                         modifier = Modifier.size(playIconSize),
                     )
                 }
@@ -803,14 +835,15 @@ internal fun VolumeRow(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
+    val colors = relocColors()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.AutoMirrored.Rounded.VolumeDown,
+            BitChordIcons.VolumeDown,
             contentDescription = null,
-            tint = RelocPalette.Dim,
+            tint = colors.dim,
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -822,14 +855,14 @@ internal fun VolumeRow(
             activeHeight = 4.dp,
             modifier = Modifier.weight(1f),
             vibrant = false,
-            activeColor = RelocVolumeActive,
-            inactiveColor = RelocTrackInactive,
+            activeColor = relocVolumeActive(),
+            inactiveColor = relocTrackInactive(),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
-            Icons.AutoMirrored.Rounded.VolumeUp,
+            BitChordIcons.VolumeUp,
             contentDescription = null,
-            tint = RelocPalette.Dim,
+            tint = colors.dim,
             modifier = Modifier.size(18.dp),
         )
     }
@@ -1084,9 +1117,10 @@ internal fun CircleGlyph(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val containerColor = if (active) RelocPalette.White else RelocDockBg
-    val borderColor = if (active) RelocPalette.White else RelocDockBorder
-    val glyphTint = if (active) RelocPalette.Void else RelocPalette.Ink
+    val colors = relocColors()
+    val containerColor = if (active) colors.white else relocDockBg()
+    val borderColor = if (active) colors.white else relocDockBorder()
+    val glyphTint = if (active) colors.void else colors.ink
     Box(
         modifier = modifier
             .size(34.dp)
@@ -1150,12 +1184,14 @@ internal fun rememberAutoMixFrostHold(): () -> Boolean {
  * over it, which blur the player live themselves) and a missing [hazeState]
  * draw the slab alone, thicker, and blur nothing.
  */
-internal fun Modifier.glassFrost(hazeState: HazeState?, flat: Boolean): Modifier =
+internal fun Modifier.glassFrost(hazeState: HazeState?, flat: Boolean): Modifier = composed {
+    val bg = relocDockBg()
     if (flat || hazeState == null) {
-        background(RelocDockBg.copy(alpha = 0.92f))
+        background(bg.copy(alpha = 0.92f))
     } else {
-        liveMenuFrost(hazeState, RelocDockBg, alpha = 0.72f)
+        liveMenuFrost(hazeState, bg, alpha = 0.72f)
     }
+}
 
 /**
  * The star and ⋯ controls beside the credits. Each button renders its own
@@ -1179,14 +1215,16 @@ internal fun GlassDiscPair(
 /**
  * Crisp neutral darkroom hairline rim for player buttons and badges.
  */
-internal fun Modifier.glassRim(shape: Shape): Modifier = border(
-    width = 1.dp,
-    brush = Brush.verticalGradient(
-        0f to RelocRimTop,
-        1f to RelocRimBottom,
-    ),
-    shape = shape,
-)
+internal fun Modifier.glassRim(shape: Shape): Modifier = composed {
+    border(
+        width = 1.dp,
+        brush = Brush.verticalGradient(
+            0f to relocRimTop(),
+            1f to relocRimBottom(),
+        ),
+        shape = shape,
+    )
+}
 
 /**
  * Transport / bottom glyphs. The circular clip belongs on the touch target,
@@ -1209,12 +1247,14 @@ private fun TransportGlyph(
     playPauseMotion: ExpandedPlayPauseMotion? = null,
 ) {
     val haptics = rememberHaptics()
+    val colors = relocColors()
     val interactionSource = remember { MutableInteractionSource() }
     // Faded rather than hidden: the row keeps its shape at the ends of a queue.
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.3f,
         label = "transportAlpha",
     )
+    val glyphColor = colors.white.copy(alpha = alpha)
     Box(
         modifier = Modifier
             .size(touchSize)
@@ -1223,13 +1263,13 @@ private fun TransportGlyph(
                     motion = skipMotion,
                     interactionSource = interactionSource,
                     enabled = enabled,
-                    tint = Color.White.copy(alpha = alpha),
+                    tint = glyphColor,
                     glyphSize = size,
                     diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
                 ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
                     motion = playPauseMotion,
                     interactionSource = interactionSource,
-                    tint = Color.White.copy(alpha = alpha),
+                    tint = glyphColor,
                     glyphSize = size,
                     diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
                 ) else Modifier,
@@ -1250,7 +1290,7 @@ private fun TransportGlyph(
             PlayerSkipGlyph(
                 motion = skipMotion,
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = glyphColor,
                 modifier = Modifier
                     .size(size)
                     .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
@@ -1263,14 +1303,14 @@ private fun TransportGlyph(
                 playPainter = painterResource(Res.drawable.ic_player_play),
                 pausePainter = painterResource(Res.drawable.ic_player_pause),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = glyphColor,
                 modifier = Modifier.size(size),
             )
         } else {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
+                tint = glyphColor,
                 modifier = Modifier
                     .size(size)
                     .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
@@ -1372,8 +1412,8 @@ private fun Pill(
         modifier = modifier
             .height(BOTTOM_ACTION_SIZE)
             .clip(RelocDockShape)
-            .background(RelocDockBg)
-            .border(1.dp, RelocDockBorder, RelocDockShape)
+            .background(relocDockBg())
+            .border(1.dp, relocDockBorder(), RelocDockShape)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.82f,
@@ -1391,7 +1431,7 @@ private fun PillDivider() {
         Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(RelocDockBorder),
+            .background(relocDockBorder()),
     )
 }
 
@@ -1443,7 +1483,7 @@ private fun OutputPartyPill(
             // Person rather than Groups: the three-person glyph is drawn half
             // the height of Headphones and wider than the segment holding it,
             // so the two halves of the capsule never looked like a pair.
-            icon = Icons.Rounded.Person,
+            icon = BitChordIcons.Person,
             iconSize = PILL_PARTY_SIZE,
             // The count is here and nowhere else: spoken, it is the whole
             // point of the control; drawn, it would cost the capsule its
@@ -1490,9 +1530,9 @@ private fun rememberOutputGlyph(): OutputGlyph {
                 BluetoothForm.CAR -> OutputGlyph(Icons.Rounded.DirectionsCar)
                 // Headphones doubles as the neutral "some audio device" glyph:
                 // a device that won't say what it is gets that, not a guess.
-                BluetoothForm.HEADPHONES, BluetoothForm.UNKNOWN -> OutputGlyph(Icons.Rounded.Headphones)
+                BluetoothForm.HEADPHONES, BluetoothForm.UNKNOWN -> OutputGlyph(BitChordIcons.Headphones)
             }
-            AudioOutputKind.WIRED, AudioOutputKind.USB -> OutputGlyph(Icons.Rounded.Headphones)
+            AudioOutputKind.WIRED, AudioOutputKind.USB -> OutputGlyph(BitChordIcons.Headphones)
             AudioOutputKind.HDMI -> OutputGlyph(Icons.Rounded.Tv, PILL_OUTPUT_WIDE_SIZE)
             AudioOutputKind.OTHER -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
         }
@@ -1529,9 +1569,10 @@ private fun PillSegment(
     vibrant: Boolean = false,
 ) {
     val haptics = rememberHaptics()
+    val colors = relocColors()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val bgColor = if (highlighted) RelocPalette.White else Color.Transparent
-    val tint = if (highlighted) RelocPalette.Void else RelocPalette.Silver
+    val bgColor = if (highlighted) colors.white else Color.Transparent
+    val tint = if (highlighted) colors.void else colors.silver
     Box(
         modifier = Modifier
             .width(width)
@@ -1558,10 +1599,13 @@ private fun PillSegment(
             label = "pillSegmentLoading",
         ) { isLoading ->
             if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(17.dp),
+                val spinTick = rememberAsciiTick(fps = 8, active = true)
+                Text(
+                    text = RELOC_ASCII_SPINNER[spinTick % RELOC_ASCII_SPINNER.size].toString(),
                     color = tint,
-                    strokeWidth = 2.dp,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Black,
                 )
             } else if (icon != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1653,7 +1697,7 @@ internal fun OutputCaption(
                 fontSize = 10.5.sp,
                 letterSpacing = 0.6.sp,
             ),
-            color = RelocPalette.Dim,
+            color = relocColors().dim,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -1737,10 +1781,11 @@ private fun BottomGlyph(
     vibrant: Boolean = false,
 ) {
     val haptics = rememberHaptics()
+    val colors = relocColors()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val tileBg = if (highlighted) RelocPalette.White else RelocDockBg
-    val tileBorder = if (highlighted) RelocPalette.White else RelocDockBorder
-    val tint = if (highlighted) RelocPalette.Void else RelocPalette.Silver
+    val tileBg = if (highlighted) colors.white else relocDockBg()
+    val tileBorder = if (highlighted) colors.white else relocDockBorder()
+    val tint = if (highlighted) colors.void else colors.silver
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
@@ -2195,7 +2240,7 @@ private fun LosslessOrStats(
         nerdStats?.isHiQuality == true -> LosslessLabel(
             text = stringResource(Res.string.high_quality),
             animated = false,
-            iconPainter = rememberVectorPainter(Icons.Rounded.Headphones),
+            iconPainter = rememberVectorPainter(BitChordIcons.Headphones),
             // A Material glyph's own size is 24dp; the badge's are drawn small.
             iconSize = 13.dp,
             modifier = modifier,
@@ -2242,7 +2287,8 @@ private fun LosslessLabel(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = if (animated) RelocPalette.Silver else RelocPalette.Dim
+        val colors = relocColors()
+        val tint = if (animated) colors.silver else colors.dim
         Icon(
             painter = iconPainter,
             contentDescription = null,
@@ -2261,7 +2307,7 @@ private fun LosslessLabel(
                     fontSize = 10.sp,
                     letterSpacing = 0.6.sp,
                 ),
-                color = RelocPalette.Dim,
+                color = colors.dim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2303,7 +2349,8 @@ private fun ShimmerText(
         ),
         label = "lossless-shimmer-progress",
     )
-    val tint = Color.White.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
+    val colors = relocColors()
+    val tint = colors.white.copy(alpha = if (LocalPlayerChrome.current) CHROME_FULL_ALPHA else 1f)
     val baseColor = chromeWhite(baseAlpha)
     // The glyphs are laid out and drawn once, in the plain tint, and the moving
     // band is painted over them in the draw phase with SrcIn — which keeps the

@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -99,88 +100,73 @@ private val LightColors = lightColorScheme(
     scrim = Color(0xFF000000),
 )
 
-/** Tight architectural Reloc corners across every Material3 sheet, card, chip, and dialog. */
+/** Sharp ASCII terminal corners across every Material3 sheet, card, chip, and dialog. */
 private val RelocShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(0.dp),
+    small = RoundedCornerShape(2.dp),
+    medium = RoundedCornerShape(2.dp),
+    large = RoundedCornerShape(4.dp),
+    extraLarge = RoundedCornerShape(4.dp),
 )
 
 /**
- * SF Pro Display, the face Apple Music itself is set in, drawn one weight
- * lighter than it is asked for.
- *
- * Measured against Apple Music's own screens, every weight here came out a
- * cut heavier than the same text there: its titles are Semibold where these
- * asked for Bold, its metadata Medium where these asked for Semibold. The
- * shift is made once, in the family, so it reaches the type scale and every
- * weight set in place alike and keeps the steps between them: Heavy draws
- * Bold, Bold draws Semibold, Semibold draws Medium, Medium draws Regular.
- * Regular stays Regular — no lighter cut is bundled, and Apple's body text is
- * Regular too. A FontWeight in this app therefore names the step it sits at in
- * the scale, not the cut it draws.
- *
- * Compose synthesises nothing, so a weight outside these falls back to the
- * nearest one listed.
+ * Reloc terminal monospace family (Hack Regular + Bold) used across every display,
+ * title, body, and label style so the entire app reads as one cohesive ASCII deck.
  */
-val SFProDisplay = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_regular, FontWeight.W500),
-    Font(R.font.sf_pro_display_medium, FontWeight.W600),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W700),
-    Font(R.font.sf_pro_display_bold, FontWeight.W800),
+val RelocMono = FontFamily(
+    Font(R.font.reloc_mono_regular, FontWeight.W400),
+    Font(R.font.reloc_mono_regular, FontWeight.W500),
+    Font(R.font.reloc_mono_bold, FontWeight.W600),
+    Font(R.font.reloc_mono_bold, FontWeight.W700),
+    Font(R.font.reloc_mono_bold, FontWeight.W800),
+    Font(R.font.reloc_mono_bold, FontWeight.W900),
 )
 
-/*
- * Letter spacing measured off Apple Music's own screens: the spacing the
- * bundled Display cut needs, at the weight it draws, to set a line to the
- * width Apple sets it. Apple sets text under 20pt in SF Pro Text, which is
- * spaced looser than Display, so the small sizes open up — about +0.25 to
- * +0.4 at 12 to 14 — and the spacing closes as the size grows, to just under
- * nothing for semibold titles at 18 to 24. The large titles had nothing to
- * measure against and follow the same trend.
- */
-private val BitChordTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.7).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 28.sp, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 21.sp, letterSpacing = (-0.35).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 19.sp, letterSpacing = (-0.25).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 15.5.sp, letterSpacing = 0.05.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.15.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.2.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 13.sp, letterSpacing = 0.6.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.5.sp, letterSpacing = 0.85.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 10.5.sp, letterSpacing = 1.05.sp),
-).withFamily(SFProDisplay, labelFamily = FontFamily.Monospace)
-
-/**
- * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
- * weight a cut lighter: each weight draws its own cut, Heavy included. Kept for
- * [AppFont.LEGACY].
- */
-val SFProDisplayLegacy = FontFamily(
-    Font(R.font.sf_pro_display_regular, FontWeight.W400),
-    Font(R.font.sf_pro_display_medium, FontWeight.W500),
-    Font(R.font.sf_pro_display_semibold, FontWeight.W600),
-    Font(R.font.sf_pro_display_bold, FontWeight.W700),
-    Font(R.font.sf_pro_display_heavy, FontWeight.W800),
+/** Secondary dense monospace family (DejaVu Sans Mono) for [AppFont.LEGACY]. */
+val RelocDenseMono = FontFamily(
+    Font(R.font.reloc_dense_regular, FontWeight.W400),
+    Font(R.font.reloc_dense_regular, FontWeight.W500),
+    Font(R.font.reloc_dense_bold, FontWeight.W600),
+    Font(R.font.reloc_dense_bold, FontWeight.W700),
+    Font(R.font.reloc_dense_bold, FontWeight.W800),
+    Font(R.font.reloc_dense_bold, FontWeight.W900),
 )
 
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores, with Reloc monospace labels.
-private val LegacyTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
-    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 13.sp, letterSpacing = 0.6.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.5.sp, letterSpacing = 0.8.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 10.5.sp, letterSpacing = 1.0.sp),
-).withFamily(SFProDisplayLegacy, labelFamily = FontFamily.Monospace)
+private val RelocTypography = Typography(
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
+    displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.3).sp),
+    displaySmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.2).sp),
+    headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = 0.sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = 0.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 14.5.sp, lineHeight = 19.sp, letterSpacing = 0.1.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.2.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.5.sp, lineHeight = 20.sp, letterSpacing = 0.1.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.15.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = 11.5.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 12.5.sp, lineHeight = 16.sp, letterSpacing = 0.6.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.8.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 10.sp, lineHeight = 13.sp, letterSpacing = 1.0.sp),
+).withFamily(RelocMono)
+
+private val RelocDenseTypography = Typography(
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.6).sp),
+    displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.4).sp),
+    displaySmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 23.sp, lineHeight = 29.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 18.sp, lineHeight = 23.sp, letterSpacing = (-0.2).sp),
+    headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = (-0.1).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 16.sp, lineHeight = 21.sp, letterSpacing = (-0.1).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = 0.1.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = 0.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 12.5.sp, lineHeight = 17.sp, letterSpacing = 0.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.1.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.5.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 10.5.sp, lineHeight = 14.sp, letterSpacing = 0.7.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = 9.5.sp, lineHeight = 12.sp, letterSpacing = 0.9.sp),
+).withFamily(RelocDenseMono)
 
 /** Applies [family] to display/title/body styles and [labelFamily] to technical labels. */
 private fun Typography.withFamily(
@@ -210,15 +196,17 @@ fun BitChordTheme(
     font: AppFont = AppFont.DEFAULT,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = when (font) {
-            AppFont.DEFAULT -> BitChordTypography
-            AppFont.LEGACY -> LegacyTypography
-        },
-        shapes = RelocShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalRelocDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = when (font) {
+                AppFont.DEFAULT -> RelocTypography
+                AppFont.LEGACY -> RelocDenseTypography
+            },
+            shapes = RelocShapes,
+            content = content,
+        )
+    }
 }
 
 /**

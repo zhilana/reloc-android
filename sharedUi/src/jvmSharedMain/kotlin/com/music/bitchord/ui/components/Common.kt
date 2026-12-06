@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.theme.LocalRelocMonochromeCovers
+import com.music.bitchord.ui.theme.RelocAsciiCover
 import com.music.bitchord.ui.theme.RelocCornerMd
 import com.music.bitchord.ui.theme.RelocCornerSm
 import com.music.bitchord.ui.theme.RelocCornerXs
@@ -558,10 +561,10 @@ private fun SongRowContent(
                     RelocInlinePlayingBars(color = activeTint)
                 } else if (isCurrent) {
                     Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                        imageVector = BitChordIcons.Play,
                         contentDescription = stringResource(Res.string.now_playing),
                         tint = activeTint,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 } else {
                     Text(
@@ -579,18 +582,31 @@ private fun SongRowContent(
                 }
             }
         } else {
+            val rowUrl = com.music.bitchord.ui.player.rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX)
             Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
-                AsyncImage(
-                    model = com.music.bitchord.ui.player.rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(thumbShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, thumbBorderColor, thumbShape),
-                    colorFilter = relocCoverColorFilter(),
-                )
+                if (LocalRelocMonochromeCovers.current) {
+                    RelocAsciiCover(
+                        url = rowUrl,
+                        cols = 10,
+                        rows = 8,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(thumbShape)
+                            .border(1.dp, thumbBorderColor, thumbShape),
+                    )
+                } else {
+                    AsyncImage(
+                        model = rowUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(thumbShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, thumbBorderColor, thumbShape),
+                        colorFilter = relocCoverColorFilter(),
+                    )
+                }
                 if (searchPlayingStyle && isCurrent && isPlaying) {
                     SearchPlayingBars(Modifier.align(Alignment.Center))
                 }
@@ -710,7 +726,7 @@ fun RowMoreButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            Icons.Rounded.MoreVert,
+            BitChordIcons.MoreVert,
             contentDescription = stringResource(Res.string.more),
             tint = tint,
             modifier = Modifier.size(iconSize),

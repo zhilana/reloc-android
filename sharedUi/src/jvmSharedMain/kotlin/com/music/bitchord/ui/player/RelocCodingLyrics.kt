@@ -1,32 +1,19 @@
 package com.music.bitchord.ui.player
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,75 +26,71 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.settings.RelocCodeLang
 import com.music.bitchord.data.settings.RelocLyricStyle
+import com.music.bitchord.ui.theme.RelocDarkColors
+import com.music.bitchord.ui.theme.RelocLightColors
+import com.music.bitchord.ui.theme.relocColors
+import com.music.bitchord.ui.theme.rememberAsciiTick
 import kotlinx.coroutines.launch
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-// Strictly neutral darkroom surfaces (`r == g == b`) — zero blue or chromatic tint on any box.
-private val CodeBg = Color(0xFF070707)
-private val CodeActiveBg = Color(0xFF131313)
-private val CodeFlashBg = Color(0xFF262626)
-private val CodeOutputBg = Color(0xFF0A0A0A)
-private val CodeOutHeadBg = Color(0xFF111111)
-private val CodeStatusBg = Color(0xFF0D0D0D)
-private val CodeBadgeBg = Color(0xFF1A1A1A)
-private val CodeBorder = Color(0xFF262626)
-private val CodeRule = Color(0xFF262626)
-private val CodeGutterActive = Color(0xFF7A7A7A)
-private val CodeGutterNum = Color(0xFF565656)
-private val CodeTilde = Color(0xFF2C2C2C)
-private val CodeFg = Color(0xFFDCDCDC)
-private val CodeMuted = Color(0xFF8C8C8C)
-private val CodeChipBg = Color(0xFF0C0C0C)
-private val CodeChipBorder = Color(0xFF2E2E2E)
+// Pure neutral monochrome chrome tokens (Coding view is completely borderless & background-free).
+private val CodeFgDark = Color(0xFFEDEDED)
+private val CodeFgLight = Color(0xFF0A0A0A)
+private val CodeMutedDark = Color(0xFF7A7A7A)
+private val CodeMutedLight = Color(0xFF646464)
 
 /** Exposed for unit tests verifying every surface/chrome color stays strictly neutral grayscale. */
 internal fun relocCodingSurfaceColors(): List<Pair<String, Color>> = listOf(
-    "CodeBg" to CodeBg,
-    "CodeActiveBg" to CodeActiveBg,
-    "CodeFlashBg" to CodeFlashBg,
-    "CodeOutputBg" to CodeOutputBg,
-    "CodeOutHeadBg" to CodeOutHeadBg,
-    "CodeStatusBg" to CodeStatusBg,
-    "CodeBadgeBg" to CodeBadgeBg,
-    "CodeBorder" to CodeBorder,
-    "CodeRule" to CodeRule,
-    "CodeGutterActive" to CodeGutterActive,
-    "CodeGutterNum" to CodeGutterNum,
-    "CodeTilde" to CodeTilde,
-    "CodeFg" to CodeFg,
-    "CodeMuted" to CodeMuted,
-    "CodeChipBg" to CodeChipBg,
-    "CodeChipBorder" to CodeChipBorder,
+    "CodeBg" to Color.Transparent,
+    "CodeFgDark" to CodeFgDark,
+    "CodeFgLight" to CodeFgLight,
+    "CodeMutedDark" to CodeMutedDark,
+    "CodeMutedLight" to CodeMutedLight,
+    "DarkVoid" to RelocDarkColors.void,
+    "DarkInk" to RelocDarkColors.ink,
+    "LightVoid" to RelocLightColors.void,
+    "LightInk" to RelocLightColors.ink,
 )
 
-// Prettier / One Dark Pro syntax text colors (applied strictly to code tokens only).
-private val SynPurple = Color(0xFFC678DD)
-private val SynBlue = Color(0xFF61AFEF)
-private val SynCyan = Color(0xFF56B6C2)
-private val SynCoral = Color(0xFFE06C75)
-private val SynGold = Color(0xFFE5C07B)
-private val SynOrange = Color(0xFFD19A66)
-private val SynGreen = Color(0xFF9EDA86)
-private val SynGreenPlain = Color(0xFF90CA7C)
-private val SynGreenSoft = Color(0xFF7AAC6C)
-private val SynGreenDone = Color(0xFF7DDA8E)
-private val SynSlate = Color(0xFF8A8A8A)
-private val SynComment = Color(0xFF6E7681)
+// One Dark Pro syntax text colors (Darkroom — pure floating text, zero backgrounds).
+private val SynPurpleDark = Color(0xFFC678DD)
+private val SynBlueDark = Color(0xFF61AFEF)
+private val SynCyanDark = Color(0xFF56B6C2)
+private val SynCoralDark = Color(0xFFE06C75)
+private val SynGoldDark = Color(0xFFE5C07B)
+private val SynOrangeDark = Color(0xFFD19A66)
+private val SynGreenDark = Color(0xFF9EDA86)
+private val SynGreenPlainDark = Color(0xFF90CA7C)
+private val SynGreenSoftDark = Color(0xFF7AAC6C)
+private val SynSlateDark = Color(0xFF909090)
+private val SynCommentDark = Color(0xFF707070)
+
+// High-contrast ink syntax text colors (Paper light theme — crisp on #F5F5F5).
+private val SynPurpleLight = Color(0xFF7A28A1)
+private val SynBlueLight = Color(0xFF1456B0)
+private val SynCyanLight = Color(0xFF0E6C7A)
+private val SynCoralLight = Color(0xFFB3202A)
+private val SynGoldLight = Color(0xFF8C5A00)
+private val SynOrangeLight = Color(0xFFA04C08)
+private val SynGreenLight = Color(0xFF1B6E2E)
+private val SynGreenPlainLight = Color(0xFF227435)
+private val SynGreenSoftLight = Color(0xFF3E784B)
+private val SynSlateLight = Color(0xFF585858)
+private val SynCommentLight = Color(0xFF6E6E6E)
 
 internal enum class CodeTok {
     Kw,
@@ -141,20 +124,10 @@ internal data class FlatCodeChar(val ch: Char, val tok: CodeTok)
 
 private data class RenderedCodeRow(
     val key: String,
-    val lineNo: Int,
     val seekMs: Long?,
     val tone: CodeRowTone,
     val text: AnnotatedString,
 )
-
-private enum class CodeBadge(val label: String, val fg: Color) {
-    Insert("INSERT", SynGreen),
-    Done("DONE", SynGreenDone),
-    Normal("NORMAL", Color.White),
-    Paused("PAUSED", SynGold),
-    Ready("READY", Color(0xFFC0C0C0)),
-    ReadOnly("READONLY", Color(0xFFA4A4A4)),
-}
 
 private val ReservedWords = setOf(
     "fn", "let", "mut", "if", "else", "match", "loop", "for", "in", "while",
@@ -163,13 +136,6 @@ private val ReservedWords = setOf(
     "pass", "with", "as", "and", "or", "not", "is", "try", "except", "lambda",
     "const", "var", "function", "new", "this", "null", "switch", "case", "break", "continue",
     "default", "export", "typeof", "void", "do",
-)
-
-private fun scaleRgb(color: Color, factor: Float): Color = Color(
-    red = (color.red * factor).coerceIn(0f, 1f),
-    green = (color.green * factor).coerceIn(0f, 1f),
-    blue = (color.blue * factor).coerceIn(0f, 1f),
-    alpha = color.alpha,
 )
 
 private fun bracketTok(depth: Int): CodeTok = when (depth % 3) {
@@ -341,7 +307,7 @@ internal fun codeSegmentsForLyric(text: String, idx: Int, lang: RelocCodeLang): 
     val trimmed = text.trim()
     val t = mutableListOf<CodeSegment>()
     if (trimmed.isEmpty()) {
-        val comment = if (lang == RelocCodeLang.PYTHON) "  # ... instrumental ..." else "  // ... instrumental ..."
+        val comment = if (lang == RelocCodeLang.PYTHON) "  # ..." else "  // ..."
         t.addTok(CodeTok.Comment, comment)
         return t
     }
@@ -593,44 +559,80 @@ internal fun flattenCodeSegments(segments: List<CodeSegment>, initialDepth: Int)
     return out
 }
 
-private fun spanStyleFor(tok: CodeTok, tone: CodeRowTone, flash: Boolean): SpanStyle {
-    val baseFg = when (tok) {
-        CodeTok.Kw -> SynPurple
-        CodeTok.Fn -> SynBlue
-        CodeTok.Macro -> SynCyan
-        CodeTok.Var -> SynCoral
-        CodeTok.Special -> SynOrange
-        CodeTok.Type -> SynGold
-        CodeTok.Op -> SynCyan
-        CodeTok.Punct -> SynSlate
-        CodeTok.Br0 -> SynGold
-        CodeTok.Br1 -> SynPurple
-        CodeTok.Br2 -> SynCyan
-        CodeTok.Quote -> SynOrange
-        CodeTok.Escape -> SynCyan
-        CodeTok.Str -> when (tone) {
-            CodeRowTone.Active -> SynGreen
-            CodeRowTone.PlainDoc -> SynGreenPlain
-            CodeRowTone.Past, CodeRowTone.Header -> SynGreenSoft
+private fun spanStyleFor(
+    tok: CodeTok,
+    tone: CodeRowTone,
+    isDark: Boolean,
+    flash: Boolean,
+): SpanStyle {
+    val baseFg = if (isDark) {
+        when (tok) {
+            CodeTok.Kw -> SynPurpleDark
+            CodeTok.Fn -> SynBlueDark
+            CodeTok.Macro -> SynCyanDark
+            CodeTok.Var -> SynCoralDark
+            CodeTok.Special -> SynOrangeDark
+            CodeTok.Type -> SynGoldDark
+            CodeTok.Op -> SynCyanDark
+            CodeTok.Punct -> SynSlateDark
+            CodeTok.Br0 -> SynGoldDark
+            CodeTok.Br1 -> SynPurpleDark
+            CodeTok.Br2 -> SynCyanDark
+            CodeTok.Quote -> SynOrangeDark
+            CodeTok.Escape -> SynCyanDark
+            CodeTok.Str -> when (tone) {
+                CodeRowTone.Active -> SynGreenDark
+                CodeRowTone.PlainDoc -> SynGreenPlainDark
+                CodeRowTone.Past, CodeRowTone.Header -> SynGreenSoftDark
+            }
+            CodeTok.Comment -> SynCommentDark
+            CodeTok.Plain -> CodeFgDark
         }
-        CodeTok.Comment -> SynComment
-        CodeTok.Plain -> CodeFg
+    } else {
+        when (tok) {
+            CodeTok.Kw -> SynPurpleLight
+            CodeTok.Fn -> SynBlueLight
+            CodeTok.Macro -> SynCyanLight
+            CodeTok.Var -> SynCoralLight
+            CodeTok.Special -> SynOrangeLight
+            CodeTok.Type -> SynGoldLight
+            CodeTok.Op -> SynCyanLight
+            CodeTok.Punct -> SynSlateLight
+            CodeTok.Br0 -> SynGoldLight
+            CodeTok.Br1 -> SynPurpleLight
+            CodeTok.Br2 -> SynCyanLight
+            CodeTok.Quote -> SynOrangeLight
+            CodeTok.Escape -> SynCyanLight
+            CodeTok.Str -> when (tone) {
+                CodeRowTone.Active -> SynGreenLight
+                CodeRowTone.PlainDoc -> SynGreenPlainLight
+                CodeRowTone.Past, CodeRowTone.Header -> SynGreenSoftLight
+            }
+            CodeTok.Comment -> SynCommentLight
+            CodeTok.Plain -> CodeFgLight
+        }
+    }
+    val alpha = when (tone) {
+        CodeRowTone.Active -> 1f
+        CodeRowTone.PlainDoc -> 0.92f
+        CodeRowTone.Header -> 0.44f
+        CodeRowTone.Past -> if (tok == CodeTok.Str) 0.56f else 0.42f
     }
     val weight = when {
-        tok == CodeTok.Kw -> FontWeight.Bold
-        tok == CodeTok.Str && tone == CodeRowTone.Active -> FontWeight.Bold
-        else -> FontWeight.Normal
+        tone == CodeRowTone.Active -> FontWeight.ExtraBold
+        tone == CodeRowTone.PlainDoc -> FontWeight.ExtraBold
+        tok == CodeTok.Kw || tok == CodeTok.Str -> FontWeight.Bold
+        else -> FontWeight.SemiBold
     }
     val style = if (tok == CodeTok.Type || tok == CodeTok.Comment) FontStyle.Italic else FontStyle.Normal
-    val shaded = when (tone) {
-        CodeRowTone.Active -> if (flash) scaleRgb(baseFg, 1.12f) else baseFg
-        CodeRowTone.PlainDoc -> if (tok == CodeTok.Str) baseFg else scaleRgb(baseFg, 0.90f)
-        CodeRowTone.Header -> scaleRgb(baseFg, 0.80f)
-        CodeRowTone.Past -> if (tok == CodeTok.Str) baseFg else scaleRgb(baseFg, 0.74f)
+    val fg = if (flash) {
+        if (isDark) Color.White else Color.Black
+    } else {
+        baseFg.copy(alpha = alpha)
     }
+    // Pure text only — zero highlight background rects anywhere.
     return SpanStyle(
-        color = shaded,
-        background = if (flash) CodeFlashBg else Color.Unspecified,
+        color = fg,
         fontWeight = weight,
         fontStyle = style,
     )
@@ -639,12 +641,15 @@ private fun spanStyleFor(tok: CodeTok, tone: CodeRowTone, flash: Boolean): SpanS
 private fun buildCodeAnnotated(
     chars: List<FlatCodeChar>,
     tone: CodeRowTone,
+    isDark: Boolean,
     visibleLimit: Int = chars.size,
     flashTail: Int = 0,
     showCursor: Boolean = false,
     cursorVisible: Boolean = true,
 ): AnnotatedString {
     val shown = visibleLimit.coerceIn(0, chars.size)
+    val cursorColor = if (isDark) Color.White else Color(0xFF060606)
+    val cursorDim = if (isDark) CodeMutedDark else CodeMutedLight
     return buildAnnotatedString {
         var i = 0
         while (i < shown) {
@@ -659,17 +664,17 @@ private fun buildCodeAnnotated(
             }
             val start = length
             for (k in i until j) append(chars[k].ch)
-            addStyle(spanStyleFor(c.tok, tone, flash), start, length)
+            addStyle(spanStyleFor(c.tok, tone, isDark, flash), start, length)
             i = j
         }
         if (showCursor) {
             val start = length
             if (cursorVisible) {
                 append("█")
-                addStyle(SpanStyle(color = Color.White), start, length)
+                addStyle(SpanStyle(color = cursorColor, fontWeight = FontWeight.Black), start, length)
             } else {
-                append("▏")
-                addStyle(SpanStyle(color = CodeGutterActive), start, length)
+                append("_")
+                addStyle(SpanStyle(color = cursorDim, fontWeight = FontWeight.Bold), start, length)
             }
         }
     }
@@ -728,28 +733,10 @@ internal fun parseDurationTextMs(durationText: String?): Long {
     }
 }
 
-private fun formatClockMs(ms: Long): String {
-    val totalSecs = (ms.coerceAtLeast(0L)) / 1000L
-    val mins = totalSecs / 60L
-    val secs = totalSecs % 60L
-    return "$mins:${secs.toString().padStart(2, '0')}"
-}
-
-private fun runCommandParts(lang: RelocCodeLang, filename: String): Pair<String, String> = when (lang) {
-    RelocCodeLang.RUST -> "cargo" to "run -q -- $filename"
-    RelocCodeLang.PYTHON -> "python3" to filename
-    RelocCodeLang.JAVASCRIPT -> "node" to filename
-}
-
-private fun langAccentColor(lang: RelocCodeLang): Color = when (lang) {
-    RelocCodeLang.RUST -> SynOrange
-    RelocCodeLang.PYTHON -> SynBlue
-    RelocCodeLang.JAVASCRIPT -> SynGold
-}
-
 /**
- * Compact pure-monochrome mode bar at the top of `LyricsPanel`:
- * `Original` | `Coding` | `Word`  ·  (`Rust` | `Py` | `JS` when `Coding` is selected).
+ * Raw ASCII borderless mode selector at the top of `LyricsPanel`:
+ * `[ORIGINAL]  CODING  WORD` · (`[RS] PY JS` when Coding is active).
+ * Zero pill boxes, zero borders — plain clickable monospace text.
  */
 @Composable
 internal fun RelocLyricModeBar(
@@ -759,33 +746,32 @@ internal fun RelocLyricModeBar(
     onSelectLang: (RelocCodeLang) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = relocColors()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RelocLyricStyle.entries.forEach { option ->
-            val selected = option == style
-            ModeChip(
-                text = option.label,
-                selected = selected,
+            AsciiModeTab(
+                text = option.label.uppercase(),
+                selected = option == style,
                 onClick = { onSelectStyle(option) },
             )
         }
         if (style == RelocLyricStyle.CODING) {
             Text(
-                text = "│",
-                color = Color(0xFF4E4E4E),
-                fontSize = 12.sp,
+                text = "|",
+                color = colors.hairlineStrong,
+                fontSize = 11.5.sp,
                 fontFamily = FontFamily.Monospace,
-                modifier = Modifier.padding(horizontal = 2.dp),
             )
             RelocCodeLang.entries.forEach { codeLang ->
-                ModeChip(
-                    text = codeLang.shortLabel,
+                AsciiModeTab(
+                    text = codeLang.shortLabel.uppercase(),
                     selected = codeLang == lang,
                     onClick = { onSelectLang(codeLang) },
                 )
@@ -795,41 +781,34 @@ internal fun RelocLyricModeBar(
 }
 
 @Composable
-private fun ModeChip(
+private fun AsciiModeTab(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(4.dp)
-    Box(
+    val colors = relocColors()
+    Text(
+        text = if (selected) "[$text]" else text,
+        color = if (selected) colors.white else colors.ash,
+        fontSize = 11.5.sp,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+        letterSpacing = 0.7.sp,
+        maxLines = 1,
         modifier = Modifier
-            .clip(shape)
-            .background(if (selected) Color.White else CodeChipBg)
-            .border(1.dp, if (selected) Color.White else CodeChipBorder, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = if (selected) Color(0xFF060606) else Color(0xFFC0C0C0),
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            letterSpacing = 0.4.sp,
-            maxLines = 1,
-        )
-    }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(vertical = 3.dp),
+    )
 }
 
 /**
- * Reloc Prettier / One Dark Pro live-coding lyrics view:
- * - Pure neutral obsidian/charcoal backgrounds (`r == g == b`, ZERO blue tint)
- * - Starts blank with zero upcoming lyric spoilers (including while paused)
- * - Crisp line-numbered gutter (` 1 │`, ` 2 │`, …) with gold bold active number
- * - Live `OUTPUT · stdout` drawer while playing and expanded `OUTPUT · 0 errors`
- *   + `exit code 0` summary when the final line finishes typing
- * - Honest `READONLY · plain · no timing` view for untimed lyrics
+ * Large, borderless, background-free floating Coding lyrics view — matching
+ * Original lyrics in scale (`30–32sp` ExtraBold) with zero cards, zero IDE
+ * frames, zero status bars, and stepped ASCII blinking block cursor typing.
  */
 @Composable
 internal fun RelocCodingLyricsPanel(
@@ -849,7 +828,8 @@ internal fun RelocCodingLyricsPanel(
     onScrollingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val filename = remember(trackTitle, lang) { trackFilename(trackTitle, lang) }
+    val colors = relocColors()
+    val isDark = colors.isDark
     val durationMs = remember(trackDurationText) { parseDurationTextMs(trackDurationText) }
     val bodyDepth = remember(lang) { bodyBracketDepth(lang) }
     val headerFlat = remember(trackTitle, trackArtist, lang) {
@@ -864,22 +844,11 @@ internal fun RelocCodingLyricsPanel(
             flattenCodeSegments(codeSegmentsForLyric(line.text, idx, lang), bodyDepth)
         }
     }
-    val gutterDigits = remember(lines.size) {
-        (2 + lines.size + 1).coerceAtLeast(10).toString().length.coerceAtLeast(2)
-    }
 
-    val blinkTransition = rememberInfiniteTransition(label = "relocCursorBlink")
-    val blinkPhase by blinkTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 520, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "relocCursorPhase",
-    )
-
+    // Discrete stepped 4-FPS cursor blink (authentic choppy ASCII block blink).
+    val blinkTick = rememberAsciiTick(fps = 4, active = !reduceMotion)
     val listState = rememberLazyListState()
+    val keepScroll = remember(listState) { keepScrollInList(listState) }
     val scope = rememberCoroutineScope()
     var followLive by remember(trackKey, lang, isSynced) { mutableStateOf(true) }
 
@@ -919,25 +888,8 @@ internal fun RelocCodingLyricsPanel(
         isTyping = isPlaying && stillTyping
         activeDone = !stillTyping
     }
-    val cursorOn = isTyping || blinkPhase >= 0.42f
+    val cursorOn = isTyping || (blinkTick % 2 == 0)
     val isSongDone = isSynced && lines.isNotEmpty() && activeIdx == lines.lastIndex && activeDone
-
-    val completedStdout: List<String> = remember(lines, isSynced, activeIdx, activeDone) {
-        if (!isSynced || activeIdx < 0) {
-            emptyList()
-        } else {
-            val out = ArrayList<String>(activeIdx + 1)
-            for (i in 0 until activeIdx) {
-                val t = lines[i].text.trim()
-                if (t.isNotEmpty()) out += t
-            }
-            if (activeDone) {
-                val t = lines[activeIdx].text.trim()
-                if (t.isNotEmpty()) out += t
-            }
-            out
-        }
-    }
 
     val rows = ArrayList<RenderedCodeRow>(
         if (!isSynced) lines.size + 4 else (activeIdx.coerceAtLeast(0) + 5),
@@ -945,25 +897,21 @@ internal fun RelocCodingLyricsPanel(
     headerFlat.forEachIndexed { hi, chars ->
         rows += RenderedCodeRow(
             key = "hdr-$hi",
-            lineNo = hi + 1,
             seekMs = null,
             tone = CodeRowTone.Header,
-            text = buildCodeAnnotated(chars, CodeRowTone.Header),
+            text = buildCodeAnnotated(chars, CodeRowTone.Header, isDark),
         )
     }
 
-    var cursorLn = 3
-    var cursorCol = 1
     if (!isSynced) {
         lines.forEachIndexed { idx, line ->
             val annotated = if (line.text.isBlank()) {
                 AnnotatedString("")
             } else {
-                buildCodeAnnotated(bodyFlat[idx], CodeRowTone.PlainDoc)
+                buildCodeAnnotated(bodyFlat[idx], CodeRowTone.PlainDoc, isDark)
             }
             rows += RenderedCodeRow(
                 key = "plain-$idx",
-                lineNo = idx + 3,
                 seekMs = null,
                 tone = CodeRowTone.PlainDoc,
                 text = annotated,
@@ -971,75 +919,64 @@ internal fun RelocCodingLyricsPanel(
         }
         rows += RenderedCodeRow(
             key = "plain-close",
-            lineNo = lines.size + 3,
             seekMs = null,
             tone = CodeRowTone.Header,
-            text = buildCodeAnnotated(footerFlat, CodeRowTone.Header),
+            text = buildCodeAnnotated(footerFlat, CodeRowTone.Header, isDark),
         )
-        cursorLn = 1
-        cursorCol = 1
     } else if (activeIdx < 0) {
-        // Completely blank intro — zero upcoming lyric spoilers!
+        // Blank intro — zero upcoming lyric spoilers, just a big blinking block cursor.
         val indent = listOf(FlatCodeChar(' ', CodeTok.Plain), FlatCodeChar(' ', CodeTok.Plain))
         rows += RenderedCodeRow(
             key = "intro-blank",
-            lineNo = 3,
             seekMs = null,
             tone = CodeRowTone.Active,
             text = buildCodeAnnotated(
                 chars = indent,
                 tone = CodeRowTone.Active,
+                isDark = isDark,
                 showCursor = true,
                 cursorVisible = cursorOn,
             ),
         )
-        cursorLn = 3
-        cursorCol = 3
     } else {
-        // Only completed past lines (0 until activeIdx) — NEVER render upcoming lines!
+        // Only completed past lines + active typing line — never spoil upcoming lyrics.
         for (ci in 0 until activeIdx) {
             rows += RenderedCodeRow(
                 key = "past-$ci",
-                lineNo = ci + 3,
                 seekMs = lines[ci].timeMs,
                 tone = CodeRowTone.Past,
-                text = buildCodeAnnotated(bodyFlat[ci], CodeRowTone.Past),
+                text = buildCodeAnnotated(bodyFlat[ci], CodeRowTone.Past, isDark),
             )
         }
         val activeTone = if (isSongDone) CodeRowTone.Past else CodeRowTone.Active
         rows += RenderedCodeRow(
             key = "active-$activeIdx",
-            lineNo = activeIdx + 3,
             seekMs = lines[activeIdx].timeMs,
             tone = activeTone,
             text = buildCodeAnnotated(
                 chars = bodyFlat[activeIdx],
                 tone = activeTone,
+                isDark = isDark,
                 visibleLimit = activeVisible,
                 flashTail = if (isTyping) 2 else 0,
                 showCursor = !isSongDone,
                 cursorVisible = cursorOn,
             ),
         )
-        cursorLn = activeIdx + 3
-        cursorCol = activeVisible + 1
 
         if (isSongDone) {
-            val closeLine = activeIdx + 4
             rows += RenderedCodeRow(
                 key = "sync-close",
-                lineNo = closeLine,
                 seekMs = null,
-                tone = CodeRowTone.Active,
+                tone = CodeRowTone.Header,
                 text = buildCodeAnnotated(
                     chars = footerFlat,
-                    tone = CodeRowTone.Active,
+                    tone = CodeRowTone.Header,
+                    isDark = isDark,
                     showCursor = true,
                     cursorVisible = cursorOn,
                 ),
             )
-            cursorLn = closeLine
-            cursorCol = footerFlat.size + 1
         }
     }
 
@@ -1050,398 +987,90 @@ internal fun RelocCodingLyricsPanel(
         }
     }
 
-    val badge = when {
-        !isSynced -> CodeBadge.ReadOnly
-        activeIdx < 0 -> CodeBadge.Ready
-        isSongDone -> CodeBadge.Done
-        !isPlaying -> CodeBadge.Paused
-        isTyping -> CodeBadge.Insert
-        else -> CodeBadge.Normal
-    }
-
-    val cardShape = RoundedCornerShape(6.dp)
-    Column(
+    Box(
         modifier = modifier
-            .clip(cardShape)
-            .background(CodeBg)
-            .border(1.dp, CodeBorder, cardShape),
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = !controlsOpen,
+                onClick = onRevealControls,
+            ),
     ) {
-        Box(
+        LazyColumn(
+            state = listState,
             modifier = Modifier
-                .weight(1f)
                 .fillMaxWidth()
-                .background(CodeBg)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = !controlsOpen,
-                    onClick = onRevealControls,
-                ),
+                .bleedHorizontally(PLAYER_GUTTER)
+                .nestedScroll(keepScroll)
+                .fadingEdges(),
+            contentPadding = PaddingValues(
+                top = 24.dp,
+                bottom = 220.dp,
+                start = PLAYER_GUTTER,
+                end = PLAYER_GUTTER,
+            ),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 10.dp),
-            ) {
-                items(rows, key = { it.key }) { row ->
-                    val isActiveRow = row.tone == CodeRowTone.Active
-                    val rowBg = if (isActiveRow) CodeActiveBg else CodeBg
-                    val rowMod = if (row.seekMs != null) {
-                        Modifier
-                            .fillMaxWidth()
-                            .background(rowBg)
-                            .clickable {
-                                followLive = true
-                                onSeekToLine(row.seekMs)
-                            }
-                            .padding(horizontal = 8.dp, vertical = 2.5.dp)
-                    } else {
-                        Modifier
-                            .fillMaxWidth()
-                            .background(rowBg)
-                            .padding(horizontal = 8.dp, vertical = 2.5.dp)
-                    }
-                    Row(
-                        modifier = rowMod,
-                        verticalAlignment = Alignment.Top,
+            items(rows, key = { it.key }) { row ->
+                val isHeader = row.tone == CodeRowTone.Header
+                val fontSize = when {
+                    isHeader -> 20.sp
+                    row.tone == CodeRowTone.PlainDoc -> 28.sp
+                    else -> 31.sp
+                }
+                val lineHeight = when {
+                    isHeader -> 26.sp
+                    row.tone == CodeRowTone.PlainDoc -> 36.sp
+                    else -> 39.sp
+                }
+                val clickMod = if (row.seekMs != null) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
                     ) {
-                        val numText = row.lineNo.toString().padStart(gutterDigits, ' ')
-                        Text(
-                            text = "$numText ",
-                            color = if (isActiveRow) SynGold else CodeGutterNum,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = if (isActiveRow) FontWeight.Bold else FontWeight.Normal,
-                        )
-                        Text(
-                            text = "│ ",
-                            color = if (isActiveRow) CodeGutterActive else CodeRule,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                        Text(
-                            text = row.text,
-                            fontSize = 12.5.sp,
-                            lineHeight = 18.sp,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.weight(1f),
-                        )
+                        followLive = true
+                        onSeekToLine(row.seekMs)
                     }
+                } else {
+                    Modifier
                 }
-                // Subtle Vim-style `~` empty buffer lines below short/intro code.
-                if (rows.size < 8) {
-                    val pad = " ".repeat((gutterDigits - 1).coerceAtLeast(0))
-                    items((rows.size until 8).toList(), key = { "tilde-$it" }) {
-                        Text(
-                            text = "$pad~",
-                            color = CodeTilde,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
-                }
-            }
-
-            if (isSynced && !followLive) {
-                val followShape = RoundedCornerShape(4.dp)
-                Box(
+                Text(
+                    text = row.text,
+                    fontSize = fontSize,
+                    lineHeight = lineHeight,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = (-0.4).sp,
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                        .clip(followShape)
-                        .background(CodeBadgeBg)
-                        .border(1.dp, CodeChipBorder, followShape)
-                        .clickable {
-                            followLive = true
-                            scope.launch {
-                                if (typedLineCount > 0) {
-                                    listState.animateScrollToItem(typedLineCount - 1)
-                                }
+                        .fillMaxWidth()
+                        .then(clickMod),
+                )
+            }
+        }
+
+        if (isSynced && !followLive) {
+            Text(
+                text = "[↓ LIVE]",
+                color = colors.white,
+                fontSize = 11.5.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.8.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 10.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        followLive = true
+                        scope.launch {
+                            if (typedLineCount > 0) {
+                                listState.animateScrollToItem(typedLineCount - 1)
                             }
                         }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "↓ Follow",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        }
-
-        // Terminal OUTPUT drawer: hidden during intro; compact while singing; expanded at song end.
-        if (isSynced && (completedStdout.isNotEmpty() || isSongDone)) {
-            val summaryMs = if (durationMs > 0L) durationMs else (lines.lastOrNull()?.endMs ?: posMs)
-            RelocOutputDrawer(
-                lang = lang,
-                filename = filename,
-                completed = completedStdout,
-                isDone = isSongDone,
-                durationMs = summaryMs,
-            )
-        }
-
-        // Bottom IDE status line (strictly neutral dark charcoal background).
-        RelocEditorStatusBar(
-            badge = badge,
-            filename = filename,
-            lineNo = cursorLn,
-            totalLines = typedLineCount,
-            col = cursorCol,
-            lang = lang,
-            extra = if (!isSynced) "plain · no timing" else null,
-        )
-    }
-}
-
-@Composable
-private fun RelocOutputDrawer(
-    lang: RelocCodeLang,
-    filename: String,
-    completed: List<String>,
-    isDone: Boolean,
-    durationMs: Long,
-) {
-    val dotColor = if (isDone) SynGreen else SynCyan
-    val statusLabel = if (isDone) "0 errors" else "stdout"
-    val (runner, args) = remember(lang, filename) { runCommandParts(lang, filename) }
-    val maxLines = if (isDone) 5 else 2
-    val tail = if (completed.size > maxLines) completed.takeLast(maxLines) else completed
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(CodeOutputBg),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(CodeBorder),
-        )
-        // Lifted neutral header strip
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(CodeOutHeadBg)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "● ",
-                color = dotColor,
-                fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "OUTPUT",
-                color = CodeFg,
-                fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = " · ",
-                color = CodeMuted,
-                fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-            Text(
-                text = statusLabel,
-                color = dotColor,
-                fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
-            )
-            Spacer(Modifier.weight(1f))
-            if (isDone) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(CodeBadgeBg)
-                        .padding(horizontal = 6.dp, vertical = 1.dp),
-                ) {
-                    Text(
-                        text = "exit 0",
-                        color = SynGreen,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            } else {
-                Text(
-                    text = "${completed.size} out",
-                    color = CodeMuted,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = buildAnnotatedString {
-                    pushStyle(SpanStyle(color = SynPurple, fontWeight = FontWeight.Bold))
-                    append("$ ")
-                    pop()
-                    pushStyle(SpanStyle(color = SynBlue))
-                    append(runner)
-                    pop()
-                    pushStyle(SpanStyle(color = CodeMuted))
-                    append(" $args")
-                    pop()
-                },
-                fontSize = 11.sp,
-                lineHeight = 15.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            tail.forEachIndexed { idx, line ->
-                val isLatest = idx == tail.lastIndex && !isDone
-                val arrowColor = when {
-                    isLatest -> SynCyan
-                    isDone -> SynGreenSoft
-                    else -> CodeMuted
-                }
-                val textColor = when {
-                    isLatest -> CodeFg
-                    isDone -> Color(0xFFC4C4C4)
-                    else -> Color(0xFF969696)
-                }
-                Text(
-                    text = buildAnnotatedString {
-                        pushStyle(
-                            SpanStyle(
-                                color = arrowColor,
-                                fontWeight = if (isLatest) FontWeight.Bold else FontWeight.Normal,
-                            ),
-                        )
-                        append("› ")
-                        pop()
-                        pushStyle(SpanStyle(color = textColor))
-                        append(line)
-                        pop()
-                    },
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (isDone) {
-                val noun = if (completed.size == 1) "line" else "lines"
-                val clockStr = formatClockMs(durationMs)
-                Text(
-                    text = buildAnnotatedString {
-                        pushStyle(SpanStyle(color = SynGreen, fontWeight = FontWeight.Bold))
-                        append("✓ Finished")
-                        pop()
-                        pushStyle(SpanStyle(color = CodeMuted))
-                        append(" · ")
-                        pop()
-                        pushStyle(SpanStyle(color = SynGold))
-                        append("${completed.size} $noun")
-                        pop()
-                        pushStyle(SpanStyle(color = CodeMuted))
-                        append(" · ")
-                        pop()
-                        pushStyle(SpanStyle(color = SynGreen))
-                        append("exit code 0")
-                        pop()
-                        pushStyle(SpanStyle(color = CodeMuted))
-                        append(" ($clockStr)")
-                        pop()
-                    },
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RelocEditorStatusBar(
-    badge: CodeBadge,
-    filename: String,
-    lineNo: Int,
-    totalLines: Int,
-    col: Int,
-    lang: RelocCodeLang,
-    extra: String?,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(CodeBorder),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(CodeStatusBg)
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(CodeBadgeBg)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            ) {
-                Text(
-                    text = badge.label,
-                    color = badge.fg,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-            }
-            Text(
-                text = filename,
-                color = CodeFg,
-                fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = extra ?: "Ln $lineNo/$totalLines, Col $col",
-                color = CodeMuted,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-            )
-            Text(
-                text = lang.statusName,
-                color = langAccentColor(lang),
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                    }
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
             )
         }
     }

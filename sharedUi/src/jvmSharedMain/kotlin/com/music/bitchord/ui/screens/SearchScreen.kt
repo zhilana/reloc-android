@@ -3,6 +3,8 @@ package com.music.bitchord.ui.screens
 import com.music.bitchord.ui.theme.RelocCornerMd
 import com.music.bitchord.ui.theme.RelocCornerSm
 import com.music.bitchord.ui.theme.RelocCornerXs
+import com.music.bitchord.ui.theme.LocalRelocMonochromeCovers
+import com.music.bitchord.ui.theme.RelocAsciiCover
 import com.music.bitchord.ui.theme.RelocPalette
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.BorderStroke
@@ -729,16 +731,28 @@ private fun TopResultCard(
             )
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .trackArtSize(68.dp, song.isVideo)
-                        .clip(thumbShape)
-                        .border(1.dp, borderColor, thumbShape),
-                    colorFilter = relocCoverColorFilter(),
-                )
+                if (LocalRelocMonochromeCovers.current) {
+                    RelocAsciiCover(
+                        url = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                        cols = 12,
+                        rows = 9,
+                        modifier = Modifier
+                            .trackArtSize(68.dp, song.isVideo)
+                            .clip(thumbShape)
+                            .border(1.dp, borderColor, thumbShape),
+                    )
+                } else {
+                    AsyncImage(
+                        model = song.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .trackArtSize(68.dp, song.isVideo)
+                            .clip(thumbShape)
+                            .border(1.dp, borderColor, thumbShape),
+                        colorFilter = relocCoverColorFilter(),
+                    )
+                }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -989,17 +1003,29 @@ private fun TypeaheadSongRow(
         ) {
             val thumbShape = RoundedCornerShape(3.dp)
             Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
-                AsyncImage(
-                    model = song.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(thumbShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, thumbShape),
-                    colorFilter = relocCoverColorFilter(),
-                )
+                if (LocalRelocMonochromeCovers.current) {
+                    RelocAsciiCover(
+                        url = song.artworkAt(ROW_ART_PX),
+                        cols = 10,
+                        rows = 8,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(thumbShape)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, thumbShape),
+                    )
+                } else {
+                    AsyncImage(
+                        model = song.artworkAt(ROW_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(thumbShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, thumbShape),
+                        colorFilter = relocCoverColorFilter(),
+                    )
+                }
                 if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
             }
             Spacer(Modifier.width(14.dp))

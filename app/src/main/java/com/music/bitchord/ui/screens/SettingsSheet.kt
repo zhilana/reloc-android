@@ -1124,17 +1124,23 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
+            row(themeTitle, "dark mode", "light mode", "darkroom", "paper") {
+                val twoThemes = listOf(ThemeMode.DARK, ThemeMode.LIGHT)
+                val selectedThemeIndex = if (theme == ThemeMode.LIGHT) 1 else 0
+                SettingsRow(
+                    icon = SfIcons.Brightness,
+                    title = themeTitle,
+                    subtitle = if (selectedThemeIndex == 0) "Darkroom Obsidian (#060606)" else "Paper Ink (#F5F5F5)",
+                )
                 SegmentedControl(
-                    options = ThemeMode.entries.map { it.localizedLabel() },
-                    selectedIndex = ThemeMode.entries.indexOf(theme),
-                    onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
+                    options = listOf("Darkroom", "Paper"),
+                    selectedIndex = selectedThemeIndex,
+                    onSelect = { AppSettings.setThemeMode(twoThemes[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
             val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
+            row(fontTitle, "typeface", "mono", "terminal", "hack") {
                 SettingsRow(
                     icon = SfIcons.Font,
                     title = fontTitle,
@@ -1287,12 +1293,12 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowTotalDuration(!showTotalDuration) },
                 )
             }
-            val monochromeTitle = "Monochrome cover art"
-            row(monochromeTitle, "reloc", "monochrome", "grayscale", "black and white", "cover", "artwork", "theme") {
+            val monochromeTitle = "ASCII cover art"
+            row(monochromeTitle, "reloc", "ascii", "monochrome", "grayscale", "black and white", "cover", "artwork", "theme") {
                 SettingsRow(
                     icon = SfIcons.Appearance,
                     title = monochromeTitle,
-                    subtitle = "Render album, track, and artist covers in silver-gelatin darkroom monochrome",
+                    subtitle = "Render album covers as live monochrome ASCII character art",
                     trailing = {
                         IosSwitch(
                             checked = monochromeCovers,

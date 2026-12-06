@@ -8,6 +8,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
+import com.music.bitchord.ui.theme.LocalRelocDarkTheme
+import com.music.bitchord.ui.theme.RelocDarkColors
+import com.music.bitchord.ui.theme.RelocLightColors
 
 /**
  * Whether the player's glyphs and secondary text are blended into the backdrop
@@ -33,13 +36,17 @@ internal const val CHROME_FULL_ALPHA = 0.73f
 /** How far below its plain strength blended content is drawn, so more of the backdrop comes through. */
 private const val CHROME_ALPHA_DROP = 0.15f
 
-/** White at [alpha], or that less [CHROME_ALPHA_DROP] while the blend is on. */
+/** Active theme foreground ink at [alpha] (pure white in Darkroom, pitch black in Paper). */
 @Composable
 @ReadOnlyComposable
-internal fun chromeWhite(alpha: Float): Color =
-    Color.White.copy(
-        alpha = (if (LocalPlayerChrome.current) alpha - CHROME_ALPHA_DROP else alpha).coerceIn(0f, 1f),
+internal fun chromeWhite(alpha: Float): Color {
+    val isDark = LocalRelocDarkTheme.current
+    val base = if (isDark) RelocDarkColors.white else RelocLightColors.white
+    val useBlend = isDark && LocalPlayerChrome.current
+    return base.copy(
+        alpha = (if (useBlend) alpha - CHROME_ALPHA_DROP else alpha).coerceIn(0f, 1f),
     )
+}
 
 /**
  * What [vibrantChrome] content is drawn in: a neutral ink, so the hue is all the backdrop's.

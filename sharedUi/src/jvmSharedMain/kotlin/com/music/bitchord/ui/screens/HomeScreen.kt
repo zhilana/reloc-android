@@ -2,6 +2,8 @@ package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.theme.RelocCornerSm
 import com.music.bitchord.ui.theme.RelocCornerXs
+import com.music.bitchord.ui.theme.LocalRelocMonochromeCovers
+import com.music.bitchord.ui.theme.RelocAsciiCover
 import com.music.bitchord.ui.theme.RelocPalette
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.border
@@ -457,17 +459,29 @@ fun CompactTrackRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(48.dp, isVideo)) {
-            AsyncImage(
-                model = thumbnailUrl.artworkAt(ROW_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(thumbShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(1.dp, thumbBorder, thumbShape),
-                colorFilter = relocCoverColorFilter(),
-            )
+            if (LocalRelocMonochromeCovers.current) {
+                RelocAsciiCover(
+                    url = thumbnailUrl.artworkAt(ROW_ART_PX),
+                    cols = 10,
+                    rows = 8,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(thumbShape)
+                        .border(1.dp, thumbBorder, thumbShape),
+                )
+            } else {
+                AsyncImage(
+                    model = thumbnailUrl.artworkAt(ROW_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(thumbShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, thumbBorder, thumbShape),
+                    colorFilter = relocCoverColorFilter(),
+                )
+            }
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
         Spacer(Modifier.width(12.dp))
@@ -889,15 +903,24 @@ fun VideoShelfCard(
                 .background(placeholderColor)
                 .border(1.dp, borderColor, cardShape),
         ) {
-            AsyncImage(
-                // Video stills are not resizable googleusercontent art; the
-                // largest the row listed is already about card size.
-                model = item.thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                colorFilter = relocCoverColorFilter(),
-            )
+            if (LocalRelocMonochromeCovers.current) {
+                RelocAsciiCover(
+                    url = item.thumbnailUrl,
+                    cols = 18,
+                    rows = 10,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                AsyncImage(
+                    // Video stills are not resizable googleusercontent art; the
+                    // largest the row listed is already about card size.
+                    model = item.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = relocCoverColorFilter(),
+                )
+            }
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
         Spacer(Modifier.height(10.dp))
@@ -1067,13 +1090,22 @@ internal fun ShelfCard(
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .border(1.dp, borderColor, cardShape),
                 ) {
-                    AsyncImage(
-                        model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                        colorFilter = relocCoverColorFilter(),
-                    )
+                    if (LocalRelocMonochromeCovers.current) {
+                        RelocAsciiCover(
+                            url = item.thumbnailUrl.artworkAt(CARD_ART_PX),
+                            cols = 16,
+                            rows = 12,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        AsyncImage(
+                            model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                            colorFilter = relocCoverColorFilter(),
+                        )
+                    }
                     if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
                 }
             }

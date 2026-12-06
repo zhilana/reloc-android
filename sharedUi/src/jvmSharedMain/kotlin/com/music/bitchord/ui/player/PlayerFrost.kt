@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.MENU_FROST_ALPHA
 import com.music.bitchord.ui.components.MenuFrostDark
 import com.music.bitchord.ui.components.liveMenuFrost
+import com.music.bitchord.ui.theme.LocalRelocDarkTheme
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -107,7 +108,7 @@ internal fun FrostedPlayerFrame(
         val source = if (frost != null) with(frost) { Modifier.frostSource() } else Modifier
         Box(Modifier.fillMaxSize().then(source)) {
             CompositionLocalProvider(
-                LocalPlayerChrome provides chrome,
+                LocalPlayerChrome provides (chrome && LocalRelocDarkTheme.current),
                 LocalChromeSoftened provides softened,
                 content = content,
             )

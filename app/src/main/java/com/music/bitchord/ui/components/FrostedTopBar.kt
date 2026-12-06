@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.icons.BitChordIcons
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -529,7 +531,7 @@ fun TopBarAccountButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Rounded.Person,
+                    BitChordIcons.Person,
                     contentDescription = stringResource(R.string.switch_account),
                     tint = fallbackTint,
                     modifier = Modifier.size(17.dp),

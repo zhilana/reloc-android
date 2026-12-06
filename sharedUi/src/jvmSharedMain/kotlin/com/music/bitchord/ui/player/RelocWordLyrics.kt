@@ -1,45 +1,34 @@
 package com.music.bitchord.ui.player
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -52,48 +41,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.isGeniusSectionHeader
+import com.music.bitchord.ui.theme.RelocDarkColors
+import com.music.bitchord.ui.theme.RelocLightColors
+import com.music.bitchord.ui.theme.relocColors
+import com.music.bitchord.ui.theme.rememberAsciiTick
+import kotlinx.coroutines.delay
 import kotlin.math.pow
 
-// 100% pure monochrome darkroom palette (`r == g == b` on every single color — zero chroma).
-private val WordCardBg = Color(0xFF060606)
-private val WordCardBorder = Color(0xFF222222)
-private val WordBarBg = Color(0xFF0C0C0C)
-private val WordBadgeBg = Color(0xFF1A1A1A)
-private val WordBadgeBorder = Color(0xFF2E2E2E)
-private val WordBadgeFg = Color(0xFFDCDCDC)
-private val WordPrevText = Color(0xFF4E4E4E)
-private val WordHeroText = Color(0xFFFFFFFF)
-private val WordTrackBg = Color(0xFF242424)
-private val WordSungText = Color(0xFFC0C0C0)
-private val WordUnsungText = Color(0xFF525252)
-private val WordNextText = Color(0xFF6A6A6A)
-private val WordNextFarText = Color(0xFF383838)
-private val WordMutedText = Color(0xFF7A7A7A)
-private val WordOrbDim = Color(0xFF3A3A3A)
-private val WordPlainText = Color(0xFFD0D0D0)
-private val WordSectionBg = Color(0xFF161616)
-private val WordSectionBorder = Color(0xFF2C2C2C)
+// 100% pure neutral monochrome tokens (Word lyrics float borderless with zero card background).
+private val WordHeroDark = Color(0xFFFFFFFF)
+private val WordSungDark = Color(0xFFB8B8B8)
+private val WordUnsungDark = Color(0xFF565656)
+private val WordHeroLight = Color(0xFF060606)
+private val WordSungLight = Color(0xFF424242)
+private val WordUnsungLight = Color(0xFF969696)
 
 /** Exposed for unit tests verifying every surface/text tone in Word mode stays strictly monochrome. */
 internal fun relocWordSurfaceColors(): List<Pair<String, Color>> = listOf(
-    "WordCardBg" to WordCardBg,
-    "WordCardBorder" to WordCardBorder,
-    "WordBarBg" to WordBarBg,
-    "WordBadgeBg" to WordBadgeBg,
-    "WordBadgeBorder" to WordBadgeBorder,
-    "WordBadgeFg" to WordBadgeFg,
-    "WordPrevText" to WordPrevText,
-    "WordHeroText" to WordHeroText,
-    "WordTrackBg" to WordTrackBg,
-    "WordSungText" to WordSungText,
-    "WordUnsungText" to WordUnsungText,
-    "WordNextText" to WordNextText,
-    "WordNextFarText" to WordNextFarText,
-    "WordMutedText" to WordMutedText,
-    "WordOrbDim" to WordOrbDim,
-    "WordPlainText" to WordPlainText,
-    "WordSectionBg" to WordSectionBg,
-    "WordSectionBorder" to WordSectionBorder,
+    "WordBg" to Color.Transparent,
+    "WordHeroDark" to WordHeroDark,
+    "WordSungDark" to WordSungDark,
+    "WordUnsungDark" to WordUnsungDark,
+    "WordHeroLight" to WordHeroLight,
+    "WordSungLight" to WordSungLight,
+    "WordUnsungLight" to WordUnsungLight,
+    "DarkVoid" to RelocDarkColors.void,
+    "LightVoid" to RelocLightColors.void,
 )
 
 internal data class ActiveWordState(
@@ -103,11 +76,6 @@ internal data class ActiveWordState(
     val lineProgress: Float,
     val usesWordTimestamps: Boolean,
 )
-
-private enum class OrbitalMode {
-    Orbit,
-    Pulse,
-}
 
 private data class HeroTypography(
     val fontSize: TextUnit,
@@ -271,18 +239,28 @@ private fun approxDisplayWidth(word: String): Int {
     return width
 }
 
+/**
+ * Large floating hero word sizing: always at least as big as Original lyrics (`34.sp`),
+ * scaling up to `54.sp` for punchy short words.
+ */
 private fun heroTypographyFor(word: String): HeroTypography {
     val w = approxDisplayWidth(word)
     return when {
-        w <= 6 -> HeroTypography(44.sp, 50.sp, 2.0.sp, maxLines = 1)
-        w <= 9 -> HeroTypography(41.sp, 47.sp, 1.4.sp, maxLines = 1)
-        w <= 12 -> HeroTypography(38.sp, 44.sp, 0.8.sp, maxLines = 1)
-        w <= 16 -> HeroTypography(30.sp, 36.sp, 0.4.sp, maxLines = 1)
-        else -> HeroTypography(24.sp, 30.sp, 0.2.sp, maxLines = 2)
+        w <= 6 -> HeroTypography(54.sp, 58.sp, 1.4.sp, maxLines = 1)
+        w <= 9 -> HeroTypography(46.sp, 51.sp, 0.8.sp, maxLines = 1)
+        w <= 12 -> HeroTypography(40.sp, 46.sp, 0.4.sp, maxLines = 1)
+        w <= 16 -> HeroTypography(36.sp, 42.sp, 0.0.sp, maxLines = 1)
+        else -> HeroTypography(34.sp, 40.sp, (-0.3).sp, maxLines = 2)
     }
 }
 
-private fun buildActiveLineAnnotated(words: List<String>, activeIndex: Int): AnnotatedString =
+private fun buildActiveLineAnnotated(
+    words: List<String>,
+    activeIndex: Int,
+    heroColor: Color,
+    sungColor: Color,
+    unsungColor: Color,
+): AnnotatedString =
     buildAnnotatedString {
         words.forEachIndexed { idx, word ->
             if (idx > 0) append(" ")
@@ -290,34 +268,29 @@ private fun buildActiveLineAnnotated(words: List<String>, activeIndex: Int): Ann
             append(word)
             val style = when {
                 idx < activeIndex -> SpanStyle(
-                    color = WordSungText,
-                    fontWeight = FontWeight.Medium,
-                )
-                idx == activeIndex -> SpanStyle(
-                    color = WordHeroText,
+                    color = sungColor,
                     fontWeight = FontWeight.Bold,
                 )
+                idx == activeIndex -> SpanStyle(
+                    color = heroColor,
+                    fontWeight = FontWeight.ExtraBold,
+                )
                 else -> SpanStyle(
-                    color = WordUnsungText,
-                    fontWeight = FontWeight.Normal,
+                    color = unsungColor,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
             addStyle(style, start, length)
         }
     }
 
-private fun monochromeGray(fraction: Float): Color {
-    val g = fraction.coerceIn(0f, 1f)
-    return Color(red = g, green = g, blue = g, alpha = 1f)
-}
-
 /**
- * Reloc pure-monochrome per-word ("per-kata") spotlight lyrics view:
- * - 100% pure neutral grayscale (`r == g == b`, zero color)
- * - Uses real [LyricLine.words] timestamps when present, falling back to [pickWeightedWord]
- * - Centered oversized uppercase monospace hero word with precision progress hairline underneath
- * - Intro orbital (`●  ·  ·` + `WAITING FOR VOCALS`) and instrumental (`·  ●  ·` + `INSTRUMENTAL`)
- * - Honest scrollable `PLAIN · NO TIMING` view for untimed lyrics (zero fake timing, zero seek)
+ * Large, borderless, background-free floating Word ("per-kata") lyrics view:
+ * - Zero cards, zero borders, zero footer chrome, zero progress boxes, zero AI-slop badges
+ * - Giant monospace active word (`34–54sp` ExtraBold/Black) with discrete 3-step ASCII snap-in
+ * - Large floating current line (`28sp` ExtraBold) + previous/next context (`24sp` Bold)
+ * - Raw stepped ASCII dots (`.  ..  ...`) during intros and instrumental breaks
+ * - Adapts seamlessly to both Darkroom and Paper monochrome themes
  */
 @Composable
 internal fun RelocWordLyricsPanel(
@@ -334,14 +307,12 @@ internal fun RelocWordLyricsPanel(
     onScrollingChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cardShape = RoundedCornerShape(6.dp)
     if (!isSynced) {
         RelocPlainWordFallback(
             lines = lines,
             controlsOpen = controlsOpen,
             onRevealControls = onRevealControls,
             onScrollingChange = onScrollingChange,
-            cardShape = cardShape,
             modifier = modifier,
         )
         return
@@ -350,6 +321,11 @@ internal fun RelocWordLyricsPanel(
     LaunchedEffect(trackKey, isSynced) {
         onScrollingChange(false)
     }
+
+    val colors = relocColors()
+    val heroColor = if (colors.isDark) WordHeroDark else WordHeroLight
+    val sungColor = if (colors.isDark) WordSungDark else WordSungLight
+    val unsungColor = if (colors.isDark) WordUnsungDark else WordUnsungLight
 
     val durationMs = remember(trackDurationText) { parseDurationTextMs(trackDurationText) }
     val splitCache = remember(lines) { lines.map { splitWords(it.text) } }
@@ -378,245 +354,167 @@ internal fun RelocWordLyricsPanel(
             idx?.let { lines[it] }
         }
     }
-    val upcomingLines = remember(lines, activeIdx) {
+    val nextLine = remember(lines, activeIdx) {
         val start = if (activeIdx < 0) 0 else activeIdx + 1
-        val out = ArrayList<LyricLine>(2)
-        for (i in start until lines.size) {
-            if (lines[i].text.isNotBlank()) {
-                out += lines[i]
-                if (out.size == 2) break
-            }
-        }
-        out
+        (start until lines.size).firstOrNull { lines[it].text.isNotBlank() }?.let { lines[it] }
     }
 
-    val footerStatus = when {
-        activeIdx < 0 -> "INTRO"
-        wordState == null -> "INSTRUMENTAL"
-        !isPlaying -> "PAUSED"
-        wordState.usesWordTimestamps -> "WORD SYNC"
-        else -> "WEIGHTED"
-    }
-    val footerMeta = when {
-        activeIdx < 0 -> "0/${lines.size}"
-        wordState == null -> "Ln ${activeIdx + 1}/${lines.size}"
-        else -> "Ln ${activeIdx + 1}/${lines.size} · ${wordState.activeIndex + 1}/${wordState.words.size}"
-    }
-
-    Column(
+    Box(
         modifier = modifier
-            .clip(cardShape)
-            .background(WordCardBg)
-            .border(1.dp, WordCardBorder, cardShape),
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = !controlsOpen,
+                onClick = onRevealControls,
+            ),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .weight(1f)
                 .fillMaxWidth()
-                .background(WordCardBg)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = !controlsOpen,
-                    onClick = onRevealControls,
-                ),
-            contentAlignment = Alignment.Center,
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp, vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                when {
-                    activeIdx < 0 -> {
-                        MonochromeOrbitalDots(
-                            mode = OrbitalMode.Orbit,
-                            animate = isPlaying && !reduceMotion,
+            when {
+                activeIdx < 0 || wordState == null -> {
+                    if (prevLine != null) {
+                        FloatingContextLine(
+                            text = prevLine.text,
+                            color = unsungColor.copy(alpha = 0.55f),
+                            onClick = { onSeekToLine(prevLine.timeMs) },
                         )
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = "WAITING FOR VOCALS",
-                            color = WordMutedText,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 1.8.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
+                        Spacer(Modifier.height(26.dp))
+                    }
+                    SteppedAsciiDots(
+                        active = isPlaying && !reduceMotion,
+                        color = heroColor,
+                    )
+                    if (nextLine != null) {
+                        Spacer(Modifier.height(26.dp))
+                        FloatingContextLine(
+                            text = nextLine.text,
+                            color = unsungColor.copy(alpha = 0.65f),
+                            onClick = { onSeekToLine(nextLine.timeMs) },
                         )
-                        val firstVocal = upcomingLines.firstOrNull()
-                        if (firstVocal != null) {
-                            Spacer(Modifier.height(28.dp))
-                            SeekableContextLine(
-                                text = firstVocal.text,
-                                color = WordPrevText,
-                                fontSize = 13.5.sp,
-                                onClick = { onSeekToLine(firstVocal.timeMs) },
-                            )
+                    }
+                }
+
+                else -> {
+                    val activeWord = wordState.words[wordState.activeIndex]
+                    val heroText = activeWord.uppercase()
+                    val heroType = heroTypographyFor(heroText)
+
+                    // Discrete 3-step choppy ASCII snap-in when the active word switches.
+                    var snapStep by remember { mutableIntStateOf(2) }
+                    LaunchedEffect(trackKey, activeIdx, wordState.activeIndex, reduceMotion) {
+                        if (reduceMotion) {
+                            snapStep = 2
+                        } else {
+                            snapStep = 0
+                            delay(48L)
+                            snapStep = 1
+                            delay(48L)
+                            snapStep = 2
                         }
                     }
 
-                    wordState == null -> {
-                        if (prevLine != null) {
-                            SeekableContextLine(
-                                text = prevLine.text,
-                                color = WordPrevText,
-                                fontSize = 13.5.sp,
-                                onClick = { onSeekToLine(prevLine.timeMs) },
-                            )
-                            Spacer(Modifier.height(26.dp))
-                        }
-                        MonochromeOrbitalDots(
-                            mode = OrbitalMode.Pulse,
-                            animate = isPlaying && !reduceMotion,
+                    if (prevLine != null) {
+                        FloatingContextLine(
+                            text = prevLine.text,
+                            color = unsungColor.copy(alpha = 0.55f),
+                            onClick = { onSeekToLine(prevLine.timeMs) },
                         )
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = "INSTRUMENTAL",
-                            color = WordMutedText,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 1.8.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                        )
-                        if (upcomingLines.isNotEmpty()) {
-                            Spacer(Modifier.height(26.dp))
-                            UpcomingContextLines(
-                                lines = upcomingLines,
-                                onSeekToLine = onSeekToLine,
-                            )
-                        }
+                        Spacer(Modifier.height(22.dp))
                     }
 
-                    else -> {
-                        val activeWord = wordState.words[wordState.activeIndex]
-                        val heroText = activeWord.uppercase()
-                        val heroType = heroTypographyFor(heroText)
-                        val popAnim = remember { Animatable(1f) }
-                        LaunchedEffect(trackKey, activeIdx, wordState.activeIndex, reduceMotion) {
-                            if (reduceMotion) {
-                                popAnim.snapTo(1f)
-                            } else {
-                                popAnim.snapTo(0f)
-                                popAnim.animateTo(
-                                    targetValue = 1f,
-                                    animationSpec = tween(
-                                        durationMillis = 155,
-                                        easing = FastOutSlowInEasing,
-                                    ),
-                                )
+                    // Giant floating hero word (zero card, zero border, zero progress box).
+                    Text(
+                        text = heroText,
+                        color = heroColor,
+                        fontSize = heroType.fontSize,
+                        lineHeight = heroType.lineHeight,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = heroType.letterSpacing,
+                        textAlign = TextAlign.Start,
+                        maxLines = heroType.maxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                when (snapStep) {
+                                    0 -> {
+                                        translationY = 10f
+                                        alpha = 0.55f
+                                    }
+                                    1 -> {
+                                        translationY = 4f
+                                        alpha = 0.85f
+                                    }
+                                    else -> {
+                                        translationY = 0f
+                                        alpha = 1f
+                                    }
+                                }
                             }
-                        }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                currentLine?.let { onSeekToLine(it.timeMs) }
+                            },
+                    )
 
-                        if (prevLine != null) {
-                            SeekableContextLine(
-                                text = prevLine.text,
-                                color = WordPrevText,
-                                fontSize = 13.5.sp,
-                                onClick = { onSeekToLine(prevLine.timeMs) },
-                            )
-                            Spacer(Modifier.height(22.dp))
-                        }
+                    Spacer(Modifier.height(18.dp))
 
-                        // Hero centered oversized bold uppercase active word.
-                        Text(
-                            text = heroText,
-                            color = WordHeroText,
-                            fontSize = heroType.fontSize,
-                            lineHeight = heroType.lineHeight,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = heroType.letterSpacing,
-                            textAlign = TextAlign.Center,
-                            maxLines = heroType.maxLines,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .graphicsLayer {
-                                    val p = popAnim.value
-                                    val s = if (reduceMotion) 1f else 0.93f + 0.07f * p
-                                    scaleX = s
-                                    scaleY = s
-                                    alpha = if (reduceMotion) 1f else 0.58f + 0.42f * p
-                                    translationY = if (reduceMotion) 0f else (1f - p) * 4f
-                                }
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {
-                                    currentLine?.let { onSeekToLine(it.timeMs) }
-                                },
+                    // Full active lyric line at large Original-class scale (`28.sp` ExtraBold).
+                    val lineAnnotated = remember(
+                        wordState.words,
+                        wordState.activeIndex,
+                        heroColor,
+                        sungColor,
+                        unsungColor,
+                    ) {
+                        buildActiveLineAnnotated(
+                            words = wordState.words,
+                            activeIndex = wordState.activeIndex,
+                            heroColor = heroColor,
+                            sungColor = sungColor,
+                            unsungColor = unsungColor,
                         )
+                    }
+                    Text(
+                        text = lineAnnotated,
+                        fontSize = 28.sp,
+                        lineHeight = 36.sp,
+                        fontFamily = FontFamily.Monospace,
+                        textAlign = TextAlign.Start,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                currentLine?.let { onSeekToLine(it.timeMs) }
+                            },
+                    )
 
-                        Spacer(Modifier.height(12.dp))
-
-                        // Thin precision progress hairline directly underneath the active word.
-                        val fillFraction = (
-                            if (reduceMotion) wordState.lineProgress else wordState.wordProgress
-                            ).let { if (it.isNaN()) 0f else it.coerceIn(0f, 1f) }
-                        Box(
-                            modifier = Modifier
-                                .widthIn(max = 360.dp)
-                                .fillMaxWidth(0.62f)
-                                .height(2.dp)
-                                .clip(RoundedCornerShape(1.dp))
-                                .background(WordTrackBg),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(fillFraction)
-                                    .height(2.dp)
-                                    .background(WordHeroText),
-                            )
-                        }
-
-                        Spacer(Modifier.height(18.dp))
-
-                        // Full active lyric line with sung / active / unsung monochrome contrast.
-                        val lineAnnotated = remember(wordState.words, wordState.activeIndex) {
-                            buildActiveLineAnnotated(wordState.words, wordState.activeIndex)
-                        }
-                        Text(
-                            text = lineAnnotated,
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(4.dp))
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {
-                                    currentLine?.let { onSeekToLine(it.timeMs) }
-                                }
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                    if (nextLine != null) {
+                        Spacer(Modifier.height(22.dp))
+                        FloatingContextLine(
+                            text = nextLine.text,
+                            color = unsungColor.copy(alpha = 0.65f),
+                            onClick = { onSeekToLine(nextLine.timeMs) },
                         )
-
-                        if (upcomingLines.isNotEmpty()) {
-                            Spacer(Modifier.height(20.dp))
-                            UpcomingContextLines(
-                                lines = upcomingLines,
-                                onSeekToLine = onSeekToLine,
-                            )
-                        }
                     }
                 }
             }
         }
-
-        RelocWordFooterBar(
-            badge = "WORD",
-            status = footerStatus,
-            meta = footerMeta,
-        )
     }
 }
 
@@ -626,252 +524,117 @@ private fun RelocPlainWordFallback(
     controlsOpen: Boolean,
     onRevealControls: () -> Unit,
     onScrollingChange: (Boolean) -> Unit,
-    cardShape: RoundedCornerShape,
     modifier: Modifier = Modifier,
 ) {
+    val colors = relocColors()
     val listState = rememberLazyListState()
+    val keepScroll = remember(listState) { keepScrollInList(listState) }
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect(onScrollingChange)
     }
-    val nonBlankCount = remember(lines) { lines.count { it.text.isNotBlank() } }
-    val noun = if (nonBlankCount == 1) "line" else "lines"
 
-    Column(
+    Box(
         modifier = modifier
-            .clip(cardShape)
-            .background(WordCardBg)
-            .border(1.dp, WordCardBorder, cardShape),
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = !controlsOpen,
+                onClick = onRevealControls,
+            ),
     ) {
-        Box(
+        LazyColumn(
+            state = listState,
             modifier = Modifier
-                .weight(1f)
                 .fillMaxWidth()
-                .background(WordCardBg)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = !controlsOpen,
-                    onClick = onRevealControls,
-                ),
+                .bleedHorizontally(PLAYER_GUTTER)
+                .nestedScroll(keepScroll)
+                .fadingEdges(),
+            contentPadding = PaddingValues(
+                top = 24.dp,
+                bottom = 220.dp,
+                start = PLAYER_GUTTER,
+                end = PLAYER_GUTTER,
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 22.dp, vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(lines, key = { idx, _ -> "plain-word-$idx" }) { idx, line ->
-                    val trimmed = line.text.trim()
-                    when {
-                        trimmed.isEmpty() -> Spacer(Modifier.height(10.dp))
-                        isGeniusSectionHeader(trimmed) -> {
-                            val title = trimmed.removePrefix("[").removeSuffix("]").trim().uppercase()
-                            val chipShape = RoundedCornerShape(4.dp)
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = if (idx == 0) 0.dp else 10.dp, bottom = 2.dp)
-                                    .clip(chipShape)
-                                    .background(WordSectionBg)
-                                    .border(1.dp, WordSectionBorder, chipShape)
-                                    .padding(horizontal = 10.dp, vertical = 3.dp),
-                            ) {
-                                Text(
-                                    text = title,
-                                    color = WordMutedText,
-                                    fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 1.4.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        else -> Text(
-                            text = trimmed,
-                            color = WordPlainText,
-                            fontSize = 15.5.sp,
-                            lineHeight = 23.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
+            itemsIndexed(lines, key = { idx, _ -> "plain-word-$idx" }) { idx, line ->
+                val trimmed = line.text.trim()
+                when {
+                    trimmed.isEmpty() -> Spacer(Modifier.height(10.dp))
+                    isGeniusSectionHeader(trimmed) -> {
+                        val title = trimmed.removePrefix("[").removeSuffix("]").trim().uppercase()
+                        Text(
+                            text = "[$title]",
+                            color = colors.dim,
+                            fontSize = 14.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.4.sp,
+                            modifier = Modifier.padding(top = if (idx == 0) 0.dp else 14.dp),
                         )
                     }
+                    else -> Text(
+                        text = trimmed,
+                        color = colors.white.copy(alpha = 0.94f),
+                        fontSize = 30.sp,
+                        lineHeight = 38.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
-
-        RelocWordFooterBar(
-            badge = null,
-            status = "PLAIN · NO TIMING",
-            meta = "$nonBlankCount $noun",
-        )
     }
 }
 
 @Composable
-private fun SeekableContextLine(
+private fun FloatingContextLine(
     text: String,
     color: Color,
-    fontSize: TextUnit,
     onClick: () -> Unit,
 ) {
     Text(
         text = text.trim(),
         color = color,
-        fontSize = fontSize,
-        lineHeight = (fontSize.value + 6f).sp,
-        textAlign = TextAlign.Center,
+        fontSize = 24.sp,
+        lineHeight = 31.sp,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Start,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
     )
 }
 
 @Composable
-private fun UpcomingContextLines(
-    lines: List<LyricLine>,
-    onSeekToLine: (Long) -> Unit,
+private fun SteppedAsciiDots(
+    active: Boolean,
+    color: Color,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        lines.forEachIndexed { step, line ->
-            SeekableContextLine(
-                text = line.text,
-                color = if (step == 0) WordNextText else WordNextFarText,
-                fontSize = if (step == 0) 14.sp else 13.sp,
-                onClick = { onSeekToLine(line.timeMs) },
-            )
-        }
+    val tick = rememberAsciiTick(fps = 4, active = active)
+    val frame = when (if (active) tick % 4 else 2) {
+        0 -> "."
+        1 -> ". ."
+        2 -> ". . ."
+        else -> "  . ."
     }
-}
-
-@Composable
-private fun MonochromeOrbitalDots(
-    mode: OrbitalMode,
-    animate: Boolean,
-) {
-    val phase = if (animate) {
-        val transition = rememberInfiniteTransition(label = "relocWordOrbital")
-        val value by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = if (mode == OrbitalMode.Orbit) 1_140 else 920,
-                    easing = LinearEasing,
-                ),
-                repeatMode = if (mode == OrbitalMode.Orbit) RepeatMode.Restart else RepeatMode.Reverse,
-            ),
-            label = "relocWordOrbitalPhase",
-        )
-        value
-    } else {
-        0f
-    }
-
-    val activeSlot = when (mode) {
-        OrbitalMode.Orbit -> if (animate) ((phase * 3f).toInt() % 3) else 0
-        OrbitalMode.Pulse -> 1
-    }
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (slot in 0 until 3) {
-            val isLit = slot == activeSlot
-            val dotColor = when (mode) {
-                OrbitalMode.Orbit -> if (isLit) {
-                    WordHeroText
-                } else if (animate && slot == (activeSlot + 2) % 3) {
-                    WordMutedText
-                } else {
-                    WordOrbDim
-                }
-                OrbitalMode.Pulse -> if (isLit) {
-                    if (animate) monochromeGray(0.55f + 0.45f * phase) else WordHeroText
-                } else {
-                    if (animate) monochromeGray(0.24f + 0.24f * (1f - phase)) else WordOrbDim
-                }
-            }
-            Text(
-                text = if (isLit) "●" else "·",
-                color = dotColor,
-                fontSize = 18.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun RelocWordFooterBar(
-    badge: String?,
-    status: String,
-    meta: String,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(WordCardBorder),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(WordBarBg)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (badge != null) {
-                val badgeShape = RoundedCornerShape(4.dp)
-                Box(
-                    modifier = Modifier
-                        .clip(badgeShape)
-                        .background(WordBadgeBg)
-                        .border(1.dp, WordBadgeBorder, badgeShape)
-                        .padding(horizontal = 6.dp, vertical = 1.5.dp),
-                ) {
-                    Text(
-                        text = badge,
-                        color = WordBadgeFg,
-                        fontSize = 9.5.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Text(
-                text = status,
-                color = WordMutedText,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.8.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = meta,
-                color = WordMutedText,
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-            )
-        }
-    }
+    Text(
+        text = frame,
+        color = color,
+        fontSize = 38.sp,
+        lineHeight = 44.sp,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Black,
+        letterSpacing = 2.sp,
+        maxLines = 1,
+    )
 }

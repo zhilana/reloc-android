@@ -153,6 +153,7 @@ import com.music.bitchord.ui.components.VideoThumbnails
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.theme.HideStatusBar
 import com.music.bitchord.ui.theme.RelocPalette
+import com.music.bitchord.ui.theme.relocColors
 import com.music.bitchord.ui.theme.rememberScreenOrientation
 import com.music.bitchord.ui.theme.StatusBarIcons
 import com.music.bitchord.ui.theme.stableStatusBarInsets
@@ -994,7 +995,8 @@ fun NowPlayingScreen(
     // Media-player convention: the player always owns light status icons. The
     // top treatment below, rather than a window-flag flip per cover, provides
     // their contrast and stays visually stable through artwork transitions.
-    StatusBarIcons(dark = false)
+    val reloc = relocColors()
+    StatusBarIcons(dark = !reloc.isDark)
     // Composed only while the player is, so closing it brings the bar back.
     // The layout below reads [stableStatusBarInsets] and keeps its place.
     val hideStatusBar by PlayerSettings.hideStatusBar.collectAsStateWithLifecycle()
@@ -2387,7 +2389,7 @@ fun NowPlayingScreen(
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize().then(dockHost).background(RelocPalette.Void)) {
+            Box(modifier = Modifier.fillMaxSize().then(dockHost).background(reloc.void)) {
                 LandscapePlayerLayout(
                     pane = when {
                         lyricsOpen -> PlayerPane.Lyrics
@@ -2397,7 +2399,7 @@ fun NowPlayingScreen(
                     background = { backgroundModifier ->
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
-                        Box(backgroundModifier.background(RelocPalette.Void)) {
+                        Box(backgroundModifier.background(reloc.void)) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
@@ -2752,7 +2754,7 @@ fun NowPlayingScreen(
                     .fillMaxSize()
                     .onSizeChanged { playerBounds = it }
                     .then(dockHost)
-                    .background(RelocPalette.Void),
+                    .background(reloc.void),
             ) {
                 // Three themes, one rule between them: a full-screen Spotify Canvas
                 // is its own backdrop until a panel opens.
@@ -3054,11 +3056,12 @@ fun NowPlayingScreen(
                 }
 
                 val steps = 8
-                val gradientColors = remember(topGradientAlpha) {
+                val scrimBase = reloc.void
+                val gradientColors = remember(topGradientAlpha, scrimBase) {
                     List(steps) { index ->
                         val progress = index / (steps - 1).toFloat()
                         val factor = (1f - progress).toDouble().pow(1.5).toFloat()
-                        Color.Black.copy(alpha = topGradientAlpha * factor)
+                        scrimBase.copy(alpha = topGradientAlpha * factor)
                     }
                 }
                 val topScrimBrush = remember(gradientColors) {
@@ -3236,7 +3239,7 @@ fun NowPlayingScreen(
                                 .height(3.dp)
                                 .graphicsLayer { alpha = spotifyChromeAlpha }
                                 .clip(RoundedCornerShape(1.5.dp))
-                                .background(RelocPalette.Ash),
+                                .background(reloc.ash),
                         )
                         WhileShown({ !collapseAlmostDone }) {
                             RelocTopHeaderTag(
@@ -3925,7 +3928,7 @@ fun NowPlayingScreen(
                                     Icon(
                                         imageVector = BitChordIcons.MusicNote,
                                         contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.35f),
+                                        tint = reloc.white.copy(alpha = 0.35f),
                                         modifier = Modifier
                                             .size(40.dp)
                                             .graphicsLayer {
@@ -4298,7 +4301,7 @@ fun NowPlayingScreen(
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
                                             ),
-                                            color = Color.White,
+                                            color = reloc.white,
                                             enabled = scrolling,
                                             // Before the title, in the artist line's
                                             // colour.

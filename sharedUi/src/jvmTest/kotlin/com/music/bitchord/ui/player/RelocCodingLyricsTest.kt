@@ -4,12 +4,20 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricWord
 import com.music.bitchord.data.settings.RelocCodeLang
 import com.music.bitchord.data.settings.RelocLyricStyle
+import com.music.bitchord.ui.theme.RelocDarkColors
+import com.music.bitchord.ui.theme.RelocLightColors
+import com.music.bitchord.ui.theme.buildAsciiVinylLines
+import com.music.bitchord.ui.theme.pixelsToAsciiGrid
+import com.music.bitchord.ui.theme.quantizeAsciiAngle
+import com.music.bitchord.ui.theme.quantizeAsciiLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
 
 class RelocCodingLyricsTest {
     @Test
@@ -203,5 +211,107 @@ class RelocCodingLyricsTest {
                 color.red == color.green && color.green == color.blue,
             )
         }
+    }
+
+    @Test
+    fun darkroomAndPaperThemesAreStrictlyMonochrome() {
+        val allThemeColors = listOf(
+            "dark.void" to RelocDarkColors.void,
+            "dark.surface" to RelocDarkColors.surface,
+            "dark.surfaceElevated" to RelocDarkColors.surfaceElevated,
+            "dark.well" to RelocDarkColors.well,
+            "dark.hairline" to RelocDarkColors.hairline,
+            "dark.hairlineStrong" to RelocDarkColors.hairlineStrong,
+            "dark.ash" to RelocDarkColors.ash,
+            "dark.dim" to RelocDarkColors.dim,
+            "dark.silver" to RelocDarkColors.silver,
+            "dark.ink" to RelocDarkColors.ink,
+            "dark.white" to RelocDarkColors.white,
+            "light.void" to RelocLightColors.void,
+            "light.surface" to RelocLightColors.surface,
+            "light.surfaceElevated" to RelocLightColors.surfaceElevated,
+            "light.well" to RelocLightColors.well,
+            "light.hairline" to RelocLightColors.hairline,
+            "light.hairlineStrong" to RelocLightColors.hairlineStrong,
+            "light.ash" to RelocLightColors.ash,
+            "light.dim" to RelocLightColors.dim,
+            "light.silver" to RelocLightColors.silver,
+            "light.ink" to RelocLightColors.ink,
+            "light.white" to RelocLightColors.white,
+        )
+        for ((name, color) in allThemeColors) {
+            assertTrue(
+                "Theme token $name must be pure grayscale (r=${color.red}, g=${color.green}, b=${color.blue})",
+                color.red == color.green && color.green == color.blue,
+            )
+        }
+        assertTrue(RelocDarkColors.isDark)
+        assertFalse(RelocLightColors.isDark)
+        // Darkroom has dark void & bright ink; Paper has bright void & dark ink.
+        assertTrue(RelocDarkColors.void.red < RelocDarkColors.white.red)
+        assertTrue(RelocLightColors.void.red > RelocLightColors.white.red)
+    }
+
+    @Test
+    fun asciiCoverGridAndSteppedQuantizersAreDeterministic() {
+        // Horizontal gradient: left half black, right half white.
+        val w = 8
+        val h = 8
+        val pixels = IntArray(w * h) { idx ->
+            val x = idx % w
+            if (x < 4) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+        }
+        val grid = pixelsToAsciiGrid(pixels, w, h, cols = 8, rows = 6)
+        assertEquals(8, grid.cols)
+        assertEquals(6, grid.rows)
+        assertEquals(48, grid.shades.size)
+        for (s in grid.shades) {
+            assertTrue("shade out of 0..9: $s", s in 0..9)
+        }
+        // Left column darker than right column.
+        assertTrue(grid.shades[0] < grid.shades[7])
+
+        // Quantized angle wraps cleanly into discrete 15-degree steps.
+        assertEquals(0f, quantizeAsciiAngle(2f, steps = 24), 0.001f)
+        assertEquals(15f, quantizeAsciiAngle(14f, steps = 24), 0.001f)
+        assertEquals(345f, quantizeAsciiAngle(-14f, steps = 24), 0.001f)
+        // Quantized level clamps to [0, 1] and snaps to discrete notches.
+        assertEquals(0f, quantizeAsciiLevel(-0.2f, levels = 4), 0.001f)
+        assertEquals(0.5f, quantizeAsciiLevel(0.48f, levels = 4), 0.001f)
+        assertEquals(1f, quantizeAsciiLevel(1.3f, levels = 4), 0.001f)
+    }
+
+    @Test
+    fun asciiVinylMatrixAndRotarySpinScrubMathWorkCleanly() {
+        val frame0 = buildAsciiVinylLines(cols = 23, rows = 23, angleDeg = 0f, grabbed = false)
+        val frame90 = buildAsciiVinylLines(cols = 23, rows = 23, angleDeg = 90f, grabbed = false)
+        assertEquals(23, frame0.size)
+        assertTrue(frame0.all { it.length == 23 })
+        // Pure printable 7-bit ASCII characters only.
+        assertTrue(frame0.all { row -> row.all { ch -> ch.code in 32..126 } })
+        // Center spindle hole stays hollow space.
+        assertEquals(' ', frame0[11][11])
+        // Rotating by 90 degrees changes the ASCII disc frame.
+        assertNotEquals(frame0, frame90)
+
+        // Branch-cut wrapping across +pi -> -pi stays a tiny positive delta, not ~-350 deg.
+        val crossRight = normalizeAngleDeltaDeg(
+            prevRad = (PI - 0.1).toFloat(),
+            currRad = (-PI + 0.1).toFloat(),
+        )
+        assertEquals(0.2f * (180f / PI.toFloat()), crossRight, 0.2f)
+
+        val crossLeft = normalizeAngleDeltaDeg(
+            prevRad = (-PI + 0.1).toFloat(),
+            currRad = (PI - 0.1).toFloat(),
+        )
+        assertEquals(-0.2f * (180f / PI.toFloat()), crossLeft, 0.2f)
+
+        // Full 360-degree clockwise turn scrubs +30 seconds; counter-clockwise scrubs -30 seconds.
+        assertEquals(30_000L, computeRotarySeekDeltaMs(360f))
+        assertEquals(-15_000L, computeRotarySeekDeltaMs(-180f))
+        assertEquals(0L, computeRotarySeekDeltaMs(Float.NaN))
+        assertEquals("[+12s]", formatAsciiScrubHud(12_400L))
+        assertEquals("[-05s]", formatAsciiScrubHud(-5_200L))
     }
 }

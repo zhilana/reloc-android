@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.LocalRelocMonochromeCovers
+import com.music.bitchord.ui.theme.RelocAsciiCover
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -407,14 +409,25 @@ internal fun DecodedCover(result: DecodedAutoMixCover, modifier: Modifier) {
 
 @Composable
 internal fun AutoMixPlayerCover(art: PlayerArtwork, frames: AutoMixCoverFrames?, modifier: Modifier) {
-    AutoMixCover(frames, modifier, blur = true) { artworkModifier ->
-        AsyncImage(
-            model = art.request,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            onState = art::onState,
-            modifier = artworkModifier,
-            colorFilter = relocCoverColorFilter(),
-        )
+    val asciiArt = LocalRelocMonochromeCovers.current
+    AutoMixCover(frames, modifier, blur = !asciiArt) { artworkModifier ->
+        Box(artworkModifier) {
+            AsyncImage(
+                model = art.request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = art::onState,
+                modifier = Modifier.fillMaxSize(),
+                colorFilter = relocCoverColorFilter(),
+            )
+            if (asciiArt) {
+                RelocAsciiCover(
+                    url = art.url,
+                    cols = 34,
+                    rows = 24,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
