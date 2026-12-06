@@ -251,21 +251,20 @@ fun DacVolumeHud(hazeState: HazeState) {
                     }
                     .width(width)
                     .fillMaxHeight()
-                    .shadow(10.dp, RoundedCornerShape(percent = 50), clip = false)
-                    .clip(RoundedCornerShape(percent = 50))
+                    .shadow(10.dp, RoundedCornerShape(6.dp), clip = false)
+                    .clip(RoundedCornerShape(6.dp))
                     .then(
                         if (reduceBlur) {
-                            Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
+                            Modifier.background(Color(0xFF141414).copy(alpha = 0.92f))
                         } else {
-                            // A light frost, as iOS draws it: the page shows
-                            // through, blurred and only slightly darkened.
+                            // Subtle obsidian darkroom glass over the page.
                             Modifier.optimizedHazeEffect(
                                 state = hazeState,
-                                style = HazeMaterials.ultraThin(Color(0xFF1C1C1E)),
+                                style = HazeMaterials.ultraThin(Color(0xFF141414)),
                             )
                         },
                     )
-                    .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(percent = 50))
+                    .border(1.dp, Color(0xFF2E2E2E), RoundedCornerShape(6.dp))
                     .pointerInput(Unit) {
                         var start = 0f
                         var travelled = 0f
@@ -318,8 +317,8 @@ fun DacVolumeHud(hazeState: HazeState) {
                             else -> Icons.AutoMirrored.Rounded.VolumeUp
                         },
                         contentDescription = null,
-                        // Dark where the white fill is behind it, as on iOS.
-                        tint = if (fill > 0.12f) Color(0xFF3A3A3C) else Color.White,
+                        // Dark where the white fill is behind it.
+                        tint = if (fill > 0.12f) Color(0xFF141414) else Color.White,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 12.dp)

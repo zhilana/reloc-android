@@ -88,5 +88,5 @@ private const val LIVE_FROST_INPUT_SCALE = 0.10f
 /** How much of the slab covers the frost on the player's drawers and popups. */
 const val MENU_FROST_ALPHA = 0.80f
 
-/** The menu panel's charcoal, and the player's — which is dark whatever the theme. */
-val MenuFrostDark = Color(0xFF1C1C1E)
+/** The menu panel's darkroom charcoal, and the player's — strictly neutral monochrome. */
+val MenuFrostDark = Color(0xFF121212)

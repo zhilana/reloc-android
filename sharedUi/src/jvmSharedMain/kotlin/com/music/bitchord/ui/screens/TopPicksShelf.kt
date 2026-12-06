@@ -1,9 +1,14 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.RelocCornerMd
+import com.music.bitchord.ui.theme.RelocCornerSm
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.font.FontFamily
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -143,7 +148,7 @@ private const val TOP_PICK_FRACTION = 0.60f
 /** Held back on a tablet, so a card doesn't blow up into a poster. */
 private val TOP_PICK_MAX_WIDTH = 280.dp
 
-private val TopPickShape = RoundedCornerShape(12.dp)
+private val TopPickShape = RoundedCornerShape(RelocCornerMd)
 
 private fun topPickWidth(available: Dp): Dp = minOf(available * TOP_PICK_FRACTION, TOP_PICK_MAX_WIDTH)
 
@@ -287,8 +292,8 @@ private fun TopPickCard(
         modifier = modifier
             .aspectRatio(TOP_PICK_RATIO)
             .clip(TopPickShape)
-            .thumbnailBorder(TopPickShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, Color(0xFF282828), TopPickShape)
             .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
             .contextClick(longPress),
     ) {
@@ -297,12 +302,12 @@ private fun TopPickCard(
         when (pick.kind) {
             TopPickKind.PERSONAL_STATION -> {
                 PersonalStationArt(Modifier.fillMaxSize())
-                eyebrowColor = Color(0xFFFFD2DA)
+                eyebrowColor = Color(0xFFD0D0D0)
                 branded = true
             }
             TopPickKind.DISCOVERY_STATION -> {
                 DiscoveryStationArt(Modifier.fillMaxSize())
-                eyebrowColor = Color(0xFFCDBDFF)
+                eyebrowColor = Color(0xFFC8C8C8)
                 branded = true
             }
             TopPickKind.MOOD -> {
@@ -365,8 +370,7 @@ private fun TopPickCard(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 12.dp, end = 12.dp)
-                    .height(15.dp)
-                    .aspectRatio(730f / 484f),
+                    .size(18.dp),
             )
         }
         CardCaption(text, eyebrowColor, Modifier.align(Alignment.BottomStart))
@@ -381,12 +385,18 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier)
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         Text(
-            text = text.eyebrow,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
+            text = text.eyebrow.uppercase(Locale.getDefault()),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.5.sp,
+                lineHeight = 14.sp,
+                letterSpacing = 0.9.sp,
+            ),
             color = eyebrowColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        Spacer(Modifier.height(3.dp))
         Text(
             text = text.title,
             style = MaterialTheme.typography.titleMedium.copy(
@@ -726,20 +736,19 @@ private class SizeCache<T : Any>(private val build: (Size) -> T) {
     }
 }
 
-/** Outermost to innermost: where each arrow's tip rests, and its fold's two tones. */
+/** Outermost to innermost: where each arrow's tip rests, and its fold's two monochrome tones. */
 private val PersonalLayers = listOf(
-    Triple(1.00f, Color(0xFFFE5E83), Color(0xFFFA6196)),
-    Triple(0.66f, Color(0xFFFE5065), Color(0xFFFC657C)),
-    Triple(0.43f, Color(0xFFFB594C), Color(0xFFFC776D)),
-    Triple(0.21f, Color(0xFFFB6729), Color(0xFFF98A48)),
+    Triple(1.00f, Color(0xFF1A1A1A), Color(0xFF2B2B2B)),
+    Triple(0.66f, Color(0xFF282828), Color(0xFF3E3E3E)),
+    Triple(0.43f, Color(0xFF3A3A3A), Color(0xFF565656)),
+    Triple(0.21f, Color(0xFF505050), Color(0xFF727272)),
 )
 
 private class PersonalBrushes(val background: Brush, val layers: List<Brush>)
 
 /**
  * The personal station: arrows nested inside one another, all on the left
- * edge and pointing right, warm orange in the middle out to pink. Their tips
- * drift in and out of step, so the stack seems to fold and unfold.
+ * edge and pointing right, stepped across crisp silver-gelatin darkroom tones.
  */
 @Composable
 private fun PersonalStationArt(modifier: Modifier) {
@@ -749,10 +758,10 @@ private fun PersonalStationArt(modifier: Modifier) {
         SizeCache { size ->
             PersonalBrushes(
                 background = Brush.horizontalGradient(
-                    0f to Color(0xFFF7334F),
-                    0.38f to Color(0xFFFA6094),
-                    0.75f to Color(0xFFF02A4A),
-                    1f to Color(0xFFEE213D),
+                    0f to Color(0xFF101010),
+                    0.38f to Color(0xFF181818),
+                    0.75f to Color(0xFF0E0E0E),
+                    1f to Color(0xFF080808),
                 ),
                 // Each fold's shading runs to where its tip rests; the tip's
                 // swing is small enough that the shading needn't chase it.
@@ -781,12 +790,12 @@ private fun PersonalStationArt(modifier: Modifier) {
 }
 
 private val DiscoveryTopColors = listOf(
-    Color(0xFF3A2496), Color(0xFF2F4FB0), Color(0xFF3B30A0),
-    Color(0xFF2E7FB8), Color(0xFF27988A), Color(0xFF3C8DA8),
+    Color(0xFF1A1A1A), Color(0xFF282828), Color(0xFF1F1F1F),
+    Color(0xFF343434), Color(0xFF2A2A2A), Color(0xFF3D3D3D),
 )
 private val DiscoveryBottomColors = listOf(
-    Color(0xFF3A2496), Color(0xFF333EA4), Color(0xFF2F62B6),
-    Color(0xFF288B99), Color(0xFF3477BA), Color(0xFF42A296),
+    Color(0xFF181818), Color(0xFF242424), Color(0xFF2E2E2E),
+    Color(0xFF212121), Color(0xFF383838), Color(0xFF424242),
 )
 
 /** Where each shard meets the edge, as a share of the width; the inner ones swing. */
@@ -795,8 +804,8 @@ private val DiscoveryEdges = listOf(0f, 0.24f, 0.44f, 0.62f, 0.78f, 0.91f, 1.02f
 private class DiscoveryBrushes(val background: Brush, val top: List<Brush>, val bottom: List<Brush>, val arrow: Brush)
 
 /**
- * The discovery station: a violet arrow across the card with a fan of blue,
- * indigo and teal shards opening around its tip, which sweep slowly to and fro.
+ * The discovery station: an obsidian chevron with a fan of stepped charcoal
+ * and silver-gelatin shards sweeping slowly to and fro.
  */
 @Composable
 private fun DiscoveryStationArt(modifier: Modifier) {
@@ -808,20 +817,20 @@ private fun DiscoveryStationArt(modifier: Modifier) {
             fun shards(edgeY: Float, colors: List<Color>) = (0 until DiscoveryEdges.lastIndex).map { i ->
                 val mid = size.width * (DiscoveryEdges[i] + DiscoveryEdges[i + 1]) / 2f
                 val base = colors[i % colors.size]
-                Brush.linearGradient(listOf(lerp(base, Color.White, 0.10f), base), start = apex, end = Offset(mid, edgeY))
+                Brush.linearGradient(listOf(lerp(base, Color.White, 0.14f), base), start = apex, end = Offset(mid, edgeY))
             }
             DiscoveryBrushes(
                 background = Brush.linearGradient(
-                    listOf(Color(0xFF2A869F), Color(0xFF3477BA)),
+                    listOf(Color(0xFF141414), Color(0xFF242424)),
                     Offset.Zero,
                     Offset(size.width, size.height),
                 ),
                 top = shards(0f, DiscoveryTopColors),
                 bottom = shards(size.height, DiscoveryBottomColors),
                 arrow = Brush.horizontalGradient(
-                    0f to Color(0xFF502798),
-                    0.55f to Color(0xFF421C88),
-                    1f to Color(0xFF4A2292),
+                    0f to Color(0xFF0E0E0E),
+                    0.55f to Color(0xFF1A1A1A),
+                    1f to Color(0xFF121212),
                 ),
             )
         }
@@ -865,7 +874,7 @@ private fun DiscoveryStationArt(modifier: Modifier) {
     }
 }
 
-private val DiscoveryInnerArrow = Color(0xFF3C1981).copy(alpha = 0.35f)
+private val DiscoveryInnerArrow = Color(0xFF060606).copy(alpha = 0.50f)
 
 // ---- Mood for You -------------------------------------------------------------
 
@@ -886,34 +895,34 @@ private class MoodStyle(
 )
 
 private fun TopPickMood.style(): MoodStyle = when (this) {
-    TopPickMood.ENERGY -> MoodStyle(Color(0xFF1EBD38), Color(0xFFE2F6A2), 3_000, Color(0xFFE8FF9C))
-    TopPickMood.RELAX -> MoodStyle(Color(0xFF31AFF3), Color(0xFFB4E9FF), 5_600, Color(0xFFD6F3FF))
-    TopPickMood.FEELING_BLUE -> MoodStyle(Color(0xFF253AB2), Color(0xFF6CC4FF), 3_700, Color(0xFFA9DBFF))
-    TopPickMood.FEEL_GOOD -> MoodStyle(Color(0xFFF2A900), Color(0xFFFFE8A0), 4_000, Color(0xFFFFF27A))
-    TopPickMood.FOCUS -> MoodStyle(Color(0xFFF28400), Color(0xFFFFD6A4), 3_600, Color(0xFFFFE2B8))
-    TopPickMood.HEARTBREAK -> MoodStyle(Color(0xFFEA3520), Color(0xFFFFA690), 2_700, Color(0xFFFFC9BC))
-    TopPickMood.LOVE -> MoodStyle(Color(0xFFF34CA0), Color(0xFFFFB8DC), 1_700, Color(0xFFFFD0EA))
-    TopPickMood.AFTER_HOURS -> MoodStyle(Color(0xFF3A1F78), Color(0xFFC9B6FF), 4_500)
-    TopPickMood.ALONE_TIME -> MoodStyle(Color(0xFF2C6E8C), Color(0xFFA9E2F5), 4_000)
-    TopPickMood.CHILL -> MoodStyle(Color(0xFF138A86), Color(0xFFA6F0E6), 5_000)
-    TopPickMood.COMMUTING -> MoodStyle(Color(0xFF17855F), Color(0xFFA8EFD0), 2_400)
-    TopPickMood.EATING_COOKING -> MoodStyle(Color(0xFFD9621A), Color(0xFFFFD3A8), 3_200)
-    TopPickMood.EVENING -> MoodStyle(Color(0xFF2A3A8C), Color(0xFFB8C6FF), 6_000)
-    TopPickMood.FITNESS -> MoodStyle(Color(0xFF8DB014), Color(0xFFEFFFA8), 2_000)
-    TopPickMood.GAMING -> MoodStyle(Color(0xFF239A2A), Color(0xFFB8FFB0), 6_000)
-    TopPickMood.HOME -> MoodStyle(Color(0xFF0E8A6C), Color(0xFFA8F2DB), 4_000)
-    TopPickMood.MORNING -> MoodStyle(Color(0xFFF08C1A), Color(0xFFFFE2A6), 5_000)
-    TopPickMood.MOTIVATION -> MoodStyle(Color(0xFFC01E4A), Color(0xFFFFB3C6), 1_800)
-    TopPickMood.OUTDOORS -> MoodStyle(Color(0xFF4C8A1E), Color(0xFFD4F5A8), 6_000)
-    TopPickMood.PARTY -> MoodStyle(Color(0xFFC2287A), Color(0xFFFFC0E0), 3_000)
-    TopPickMood.SLEEP -> MoodStyle(Color(0xFF26266E), Color(0xFFC2C6FF), 4_500)
-    TopPickMood.SOCIAL -> MoodStyle(Color(0xFFE0507A), Color(0xFFFFD0DE), 3_000)
-    TopPickMood.SPORTS -> MoodStyle(Color(0xFF1C6CD0), Color(0xFFB8D8FF), 3_000)
-    TopPickMood.SUMMERTIME -> MoodStyle(Color(0xFFFF8C00), Color(0xFFFFE6A8), 8_000)
-    TopPickMood.HOLIDAY -> MoodStyle(Color(0xFFC62828), Color(0xFFFFC8C8), 8_000)
-    TopPickMood.WEEKEND -> MoodStyle(Color(0xFF7A3CC2), Color(0xFFE2CCFF), 2_400)
-    TopPickMood.WELLBEING -> MoodStyle(Color(0xFF36A98A), Color(0xFFC6F7E6), 5_000)
-    TopPickMood.WORK -> MoodStyle(Color(0xFF3E63C9), Color(0xFFC4D2FF), 2_000)
+    TopPickMood.ENERGY -> MoodStyle(Color(0xFF141414), Color(0xFFE6E6E6), 3_000, Color(0xFFD0D0D0))
+    TopPickMood.RELAX -> MoodStyle(Color(0xFF101010), Color(0xFFC8C8C8), 5_600, Color(0xFFB8B8B8))
+    TopPickMood.FEELING_BLUE -> MoodStyle(Color(0xFF0C0C0C), Color(0xFFB0B0B0), 3_700, Color(0xFFA8A8A8))
+    TopPickMood.FEEL_GOOD -> MoodStyle(Color(0xFF1A1A1A), Color(0xFFF0F0F0), 4_000, Color(0xFFD8D8D8))
+    TopPickMood.FOCUS -> MoodStyle(Color(0xFF121212), Color(0xFFDCDCDC), 3_600, Color(0xFFC8C8C8))
+    TopPickMood.HEARTBREAK -> MoodStyle(Color(0xFF0E0E0E), Color(0xFFC4C4C4), 2_700, Color(0xFFB4B4B4))
+    TopPickMood.LOVE -> MoodStyle(Color(0xFF181818), Color(0xFFE8E8E8), 1_700, Color(0xFFD4D4D4))
+    TopPickMood.AFTER_HOURS -> MoodStyle(Color(0xFF0A0A0A), Color(0xFFB8B8B8), 4_500)
+    TopPickMood.ALONE_TIME -> MoodStyle(Color(0xFF101010), Color(0xFFC0C0C0), 4_000)
+    TopPickMood.CHILL -> MoodStyle(Color(0xFF141414), Color(0xFFD0D0D0), 5_000)
+    TopPickMood.COMMUTING -> MoodStyle(Color(0xFF161616), Color(0xFFD6D6D6), 2_400)
+    TopPickMood.EATING_COOKING -> MoodStyle(Color(0xFF1C1C1C), Color(0xFFE0E0E0), 3_200)
+    TopPickMood.EVENING -> MoodStyle(Color(0xFF0E0E0E), Color(0xFFBCBCBC), 6_000)
+    TopPickMood.FITNESS -> MoodStyle(Color(0xFF1A1A1A), Color(0xFFECECEC), 2_000)
+    TopPickMood.GAMING -> MoodStyle(Color(0xFF121212), Color(0xFFDADADA), 6_000)
+    TopPickMood.HOME -> MoodStyle(Color(0xFF181818), Color(0xFFD4D4D4), 4_000)
+    TopPickMood.MORNING -> MoodStyle(Color(0xFF202020), Color(0xFFF2F2F2), 5_000)
+    TopPickMood.MOTIVATION -> MoodStyle(Color(0xFF141414), Color(0xFFEEEEEE), 1_800)
+    TopPickMood.OUTDOORS -> MoodStyle(Color(0xFF1E1E1E), Color(0xFFE4E4E4), 6_000)
+    TopPickMood.PARTY -> MoodStyle(Color(0xFF161616), Color(0xFFF0F0F0), 3_000)
+    TopPickMood.SLEEP -> MoodStyle(Color(0xFF080808), Color(0xFFA0A0A0), 4_500)
+    TopPickMood.SOCIAL -> MoodStyle(Color(0xFF1C1C1C), Color(0xFFE6E6E6), 3_000)
+    TopPickMood.SPORTS -> MoodStyle(Color(0xFF181818), Color(0xFFE8E8E8), 3_000)
+    TopPickMood.SUMMERTIME -> MoodStyle(Color(0xFF222222), Color(0xFFF4F4F4), 8_000)
+    TopPickMood.HOLIDAY -> MoodStyle(Color(0xFF1A1A1A), Color(0xFFE2E2E2), 8_000)
+    TopPickMood.WEEKEND -> MoodStyle(Color(0xFF141414), Color(0xFFDCDCDC), 2_400)
+    TopPickMood.WELLBEING -> MoodStyle(Color(0xFF161616), Color(0xFFD0D0D0), 5_000)
+    TopPickMood.WORK -> MoodStyle(Color(0xFF121212), Color(0xFFD4D4D4), 2_000)
 }
 
 internal fun TopPickMood.titleRes() = when (this) {
@@ -1611,12 +1620,13 @@ fun MoodGridPage(
 private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, modifier: Modifier) {
     val title = stringResource(mood.titleRes())
     Column(modifier.clickable { onClick(mood, title) }) {
+        val tileShape = RoundedCornerShape(RelocCornerSm)
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp)),
+                .clip(tileShape)
+                .border(1.dp, Color(0xFF282828), tileShape),
         ) {
             // Still. A shelf of tiles each breathing on its own loop kept the
             // page under the glass bars redrawing — and the bars' blur with
@@ -1630,8 +1640,7 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 8.dp, end = 8.dp)
-                    .height(11.dp)
-                    .aspectRatio(730f / 484f),
+                    .size(14.dp),
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -1649,14 +1658,14 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
 
 private class CollagePalette(val top: Color, val bottom: Color, val eyebrow: Color)
 
-/** Vivid backdrops, one per artist and the same one every day. */
+/** Stepped monochrome darkroom backdrops, one per artist and stable across launches. */
 private val CollagePalettes = listOf(
-    CollagePalette(Color(0xFF8F3F00), Color(0xFFFF6A0F), Color(0xFFFFC48A)),
-    CollagePalette(Color(0xFF2D8A20), Color(0xFF4FD22C), Color(0xFFCBFFA3)),
-    CollagePalette(Color(0xFF173E9E), Color(0xFF2F7BFF), Color(0xFFC0D8FF)),
-    CollagePalette(Color(0xFF4A1E99), Color(0xFF8A4BFF), Color(0xFFDCC8FF)),
-    CollagePalette(Color(0xFF0B6E6E), Color(0xFF14B8A6), Color(0xFFB5FFF3)),
-    CollagePalette(Color(0xFF8E1426), Color(0xFFF0364F), Color(0xFFFFC4CC)),
+    CollagePalette(Color(0xFF0A0A0A), Color(0xFF2A2A2A), Color(0xFFD0D0D0)),
+    CollagePalette(Color(0xFF101010), Color(0xFF323232), Color(0xFFD6D6D6)),
+    CollagePalette(Color(0xFF080808), Color(0xFF242424), Color(0xFFC8C8C8)),
+    CollagePalette(Color(0xFF141414), Color(0xFF383838), Color(0xFFDCDCDC)),
+    CollagePalette(Color(0xFF0C0C0C), Color(0xFF2E2E2E), Color(0xFFD2D2D2)),
+    CollagePalette(Color(0xFF121212), Color(0xFF282828), Color(0xFFCCCCCC)),
 )
 
 private fun collagePalette(name: String): CollagePalette = CollagePalettes[abs(name.hashCode()) % CollagePalettes.size]

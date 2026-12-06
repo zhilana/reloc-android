@@ -106,7 +106,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                 .fillMaxWidth(0.42f)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(CARD_WIDTH / CARD_HEIGHT)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {

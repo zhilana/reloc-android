@@ -130,7 +130,7 @@ fun ReplayShareSheet(
                 .fillMaxWidth(0.42f)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(9f / 16f)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -239,7 +239,7 @@ internal fun ShareAction(
     }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(
                 if (plainFill != null && !accent) {
                     background.copy(alpha = background.alpha * if (enabled) 1f else 0.4f)
@@ -346,7 +346,7 @@ internal suspend fun saveToGallery(
     context: Context,
     bitmap: Bitmap,
     label: String,
-    prefix: String = "bitchord-replay",
+    prefix: String = "reloc-replay",
 ): Boolean = withContext(Dispatchers.IO) {
     val name = "$prefix-${label.replace(' ', '-').lowercase(Locale.ROOT)}.png"
     runCatching {
@@ -356,7 +356,7 @@ internal suspend fun saveToGallery(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_PICTURES}/BitChord",
+                    "${Environment.DIRECTORY_PICTURES}/Reloc",
                 )
             }
         }

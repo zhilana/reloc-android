@@ -268,19 +268,20 @@ fun RankBadge(rank: Int, accent: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * A stand-in cover for a row that has no artwork — a genre, which is a word
- * rather than a release. Its initial on a colour derived from the word itself,
- * so the same genre is the same colour every time the page is opened.
+ * A monochrome darkroom stand-in cover for a row that has no artwork — a genre,
+ * which is a word rather than a release. Its tonal shade is derived deterministically
+ * from the word itself while staying strictly grayscale (`r == g == b`).
  */
 @Composable
 fun InitialTile(text: String, size: Dp, shape: Shape) {
-    val hue = (text.hashCode().toFloat() % 360f + 360f) % 360f
-    val color = Color.hsl(hue, 0.55f, 0.45f)
+    val shade = 0.14f + ((text.hashCode().and(0x7FFFFFFF) % 100) / 100f) * 0.16f
+    val topColor = Color(shade + 0.08f, shade + 0.08f, shade + 0.08f, 1f)
+    val bottomColor = Color(shade * 0.55f, shade * 0.55f, shade * 0.55f, 1f)
     Box(
         Modifier
             .size(size)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.55f)))),
+            .background(Brush.linearGradient(listOf(topColor, bottomColor))),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -292,9 +293,9 @@ fun InitialTile(text: String, size: Dp, shape: Shape) {
     }
 }
 
-/** The fill on every raised line: bright along the top edge, cooler below. */
+/** The fill on every raised line: pure monochrome silver sheen. */
 private val PolishedInk = Brush.verticalGradient(
-    listOf(Color(0xFFFFFFFF), Color(0xFFF3F4F8), Color(0xFFC9CCD6)),
+    listOf(Color(0xFFFFFFFF), Color(0xFFEAEAEA), Color(0xFFC0C0C0)),
 )
 
 /** What makes the fill above read as raised rather than merely pale. */
@@ -304,7 +305,7 @@ private val EmbossShadow = Shadow(
     blurRadius = 4f,
 )
 
-private val CardShape = RoundedCornerShape(20.dp)
+private val CardShape = RoundedCornerShape(8.dp)
 
 /** Whose card it is when there is no signed-in account to name. */
 

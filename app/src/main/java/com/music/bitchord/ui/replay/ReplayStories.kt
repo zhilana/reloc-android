@@ -294,7 +294,7 @@ private fun Stage(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF17171A))
+            .background(Color(0xFF0A0A0A))
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -418,11 +418,11 @@ private fun StoryChrome(
                 painter = painterResource(R.drawable.ic_logo),
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
+                modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(7.dp))
             Text(
-                text = "BitChord",
+                text = "Reloc",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.W700,
                 color = Color.White.copy(alpha = 0.9f),
@@ -896,14 +896,16 @@ private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier
     }
 }
 
-/** [this] with every colour turned [degrees] around the wheel, tone untouched. */
+/** Shifts neutral darkroom luminance slightly per story card while staying strictly monochrome. */
 internal fun MeshPalette.rotated(degrees: Float): MeshPalette {
-    if (degrees == 0f) return this
+    val shift = if (degrees == 0f) 0f else ((degrees % 120f) / 120f - 0.5f) * 0.08f
     return MeshPalette(
         colors.map { color ->
             val hsl = FloatArray(3)
             ColorUtils.colorToHSL(color.toArgb(), hsl)
-            hsl[0] = (hsl[0] + degrees) % 360f
+            hsl[0] = 0f
+            hsl[1] = 0f
+            hsl[2] = (hsl[2] + shift).coerceIn(0.06f, 0.24f)
             Color(ColorUtils.HSLToColor(hsl))
         },
     )

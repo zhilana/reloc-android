@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -199,16 +200,16 @@ private fun Modifier.atX(x: Float): Modifier = layout { measurable, constraints 
     layout(placeable.width, placeable.height) { placeable.place(IntOffset(x.roundToInt(), 0)) }
 }
 
-private val TrackShape = SquirclePillShape()
-private val PillShape = SquirclePillShape()
+private val TrackShape = RoundedCornerShape(4.dp)
+private val PillShape = RoundedCornerShape(3.dp)
 
-/** Apple's tertiary fill: a grey at a quarter on dark and an eighth on light. */
-private val TRACK_FILL = Color(0xFF767680)
-private const val DARK_TRACK_ALPHA = 0.24f
+/** Neutral darkroom track fill — strictly monochrome (`r == g == b`). */
+private val TRACK_FILL = Color(0xFF787878)
+private const val DARK_TRACK_ALPHA = 0.22f
 private const val LIGHT_TRACK_ALPHA = 0.12f
 
-/** The selected segment on dark, Apple's lifted grey; on light it is white. */
-private val DARK_PILL = Color(0xFF636366)
+/** The selected segment on dark, crisp neutral charcoal; on light it is white. */
+private val DARK_PILL = Color(0xFF3A3A3A)
 
 private val TRACK_PADDING = 4.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */

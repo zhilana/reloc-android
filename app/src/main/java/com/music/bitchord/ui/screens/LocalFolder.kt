@@ -3,6 +3,7 @@ package com.music.bitchord.ui.screens
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -417,7 +418,7 @@ private fun LocalFolderTab.label(): String = stringResource(
 
 @Composable
 private fun NewPlaylistRow(palette: ArtworkPalette, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(4.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -489,7 +490,7 @@ private fun FolderDivider(palette: ArtworkPalette) {
 private fun selectionFill(selected: Boolean): Color =
     if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
 
-private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val CARD_SHAPE = RoundedCornerShape(4.dp)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -738,7 +739,7 @@ private fun AlbumRow(
     onLongPress: () -> Unit,
 ) {
     val art = group.coverArt()
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(3.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -822,14 +823,15 @@ internal fun LocalFolderSelectionBar(
     val count = state.selectedIds.size
     val allSelected = songs.isNotEmpty() && songs.all { it.videoId in state.selectedIds }
     fun chosen() = songs.filter { it.videoId in state.selectedIds }.also { state.clear() }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(6.dp)
     val dark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
             .shadow(10.dp, shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant, shape)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -958,7 +960,7 @@ private fun SelectionAction(icon: ImageVector, label: String, color: Color, enab
     }
 }
 
-private val DESTRUCTIVE = Color(0xFFFF453A)
+private val DESTRUCTIVE = Color(0xFFD8D8D8)
 
 @Composable
 internal fun LocalMusicSort.localizedLabel(): String = when (this) {

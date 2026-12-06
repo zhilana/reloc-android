@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
@@ -62,18 +63,19 @@ fun QueueActionNoticeHost(
         modifier = modifier.fillMaxWidth(),
     ) { current ->
         if (current != null) {
+            val noticeShape = RoundedCornerShape(4.dp)
             Surface(
-                color = if (hazeState != null) Color.Transparent else Color(0xFF282828),
+                color = if (hazeState != null) Color.Transparent else Color(0xFF141414),
                 contentColor = Color.White,
-                shape = RoundedCornerShape(if (hazeState != null) 16.dp else 5.dp),
+                shape = noticeShape,
                 shadowElevation = if (hazeState != null) 0.dp else 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
                     .then(
-                        if (hazeState != null) Modifier.playerBarSurface(RoundedCornerShape(16.dp), hazeState)
-                        else Modifier,
+                        if (hazeState != null) Modifier.playerBarSurface(noticeShape, hazeState)
+                        else Modifier.border(1.dp, Color(0xFF2C2C2C), noticeShape),
                     )
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {

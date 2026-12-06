@@ -345,13 +345,11 @@ internal fun drawBackdrop(
 }
 
 /**
- * Four colours off the sleeve, saturated and held to a mid lightness so any
- * artwork yields a rich backdrop rather than a muddy or a blown-out one — the
- * same treatment `MeshGradient` gives its own palette, restated here because
- * this runs nowhere near a composition.
+ * Four neutral darkroom tones sampled from the sleeve's luminance (or a pure
+ * obsidian fallback), keeping exported posters strictly monochrome.
  */
 internal fun paletteOf(bitmap: Bitmap?): List<Int> {
-    val fallback = listOf(0xFF3A1C71.toInt(), 0xFFD76D77.toInt(), 0xFF2B5876.toInt(), 0xFFFFAF7B.toInt())
+    val fallback = listOf(0xFF141414.toInt(), 0xFF282828.toInt(), 0xFF1C1C1C.toInt(), 0xFF343434.toInt())
     val source = bitmap ?: return fallback
     val swatches = runCatching {
         Palette.from(source).maximumColorCount(24).generate().swatches
@@ -362,27 +360,32 @@ internal fun paletteOf(bitmap: Bitmap?): List<Int> {
     return (swatches + fallback).take(4).map(::tuned)
 }
 
-/** [color] turned [degrees] around the wheel, tone untouched — see [storyHue]. */
+/** Gently shifts neutral tone across cards while preserving zero chroma (`r == g == b`). */
 private fun rotated(color: Int, degrees: Float): Int {
-    if (degrees == 0f) return color
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(color, hsl)
-    hsl[0] = (hsl[0] + degrees) % 360f
+    hsl[0] = 0f
+    hsl[1] = 0f
+    val shift = if (degrees == 0f) 0f else ((degrees % 120f) / 120f - 0.5f) * 0.08f
+    hsl[2] = (hsl[2] + shift).coerceIn(0.08f, 0.28f)
     return ColorUtils.HSLToColor(hsl)
 }
 
 private fun tuned(color: Int): Int {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(color, hsl)
-    hsl[1] = (hsl[1] * 1.35f).coerceAtMost(1f)
-    hsl[2] = hsl[2].coerceIn(0.28f, 0.58f)
+    hsl[0] = 0f
+    hsl[1] = 0f
+    hsl[2] = hsl[2].coerceIn(0.10f, 0.26f)
     return ColorUtils.HSLToColor(hsl)
 }
 
 private fun dimmed(color: Int): Int {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(color, hsl)
-    hsl[2] = 0.10f
+    hsl[0] = 0f
+    hsl[1] = 0f
+    hsl[2] = 0.04f
     return ColorUtils.HSLToColor(hsl)
 }
 
@@ -406,11 +409,10 @@ private fun drawHeader(
     val brand = type.heading(46f, 0xE6FFFFFF.toInt()).apply {
         textAlign = Paint.Align.RIGHT
     }
-    canvas.drawText("BitChord", POSTER_W - MARGIN, 132f, brand)
+    canvas.drawText("Reloc", POSTER_W - MARGIN, 132f, brand)
     // The mark, to the left of the word, exactly as the story header and the
-    // card carry it. Without it the one artefact of this app that ends up in
-    // somebody else's chat was the only place the logo didn't appear.
-    val wordWidth = brand.measureText("BitChord")
+    // card carry it.
+    val wordWidth = brand.measureText("Reloc")
     drawLogo(canvas, context, POSTER_W - MARGIN - wordWidth - LOGO_GAP, 132f)
 
     val credit = listOfNotNull(
@@ -767,9 +769,9 @@ private const val POSTER_H = 1920
 
 private const val MARGIN = 72f
 
-/** The mark's drawn size. 730×484 in the vector, so this keeps its proportions. */
-private const val LOGO_W = 66f
-private const val LOGO_H = 44f
+/** The mark's drawn size. 1:1 Reloc vinyl disc vector. */
+private const val LOGO_W = 46f
+private const val LOGO_H = 46f
 private const val LOGO_GAP = 20f
 
 /** The width type and artwork are laid out in. */

@@ -231,7 +231,7 @@ fun ReplayYearStories(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF17171A))
+                    .background(Color(0xFF0A0A0A))
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onPress = {
@@ -447,11 +447,11 @@ private fun YearChrome(
                 painter = painterResource(R.drawable.ic_logo),
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.9f),
-                modifier = Modifier.size(width = 26.dp, height = 17.dp),
+                modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(7.dp))
             Text(
-                text = "BitChord",
+                text = "Reloc",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.W700,
                 color = Color.White.copy(alpha = 0.9f),
@@ -493,7 +493,7 @@ private fun paletteFor(year: ReplayYear, slide: YearSlide): com.music.bitchord.u
 internal fun YearCardStill(year: ReplayYear, slide: YearSlide, modifier: Modifier = Modifier) {
     val palette = paletteFor(year, slide)
     val clock = remember { SlideClock({ PAGE_MS }, reduceMotion = false) }
-    Box(modifier.background(Color(0xFF17171A))) {
+    Box(modifier.background(Color(0xFF0A0A0A))) {
         YearBackdrop(slide, palette)
         androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
             YearSlideContent(slide, year, palette)

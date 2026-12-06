@@ -3,7 +3,11 @@ package com.music.bitchord.ui.screens
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import com.music.bitchord.ui.theme.RelocCornerSm
+import com.music.bitchord.ui.theme.RelocPalette
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -84,19 +88,29 @@ fun ExploreScreen(
             ) {
                 if (showTitle) {
                     item {
-                        Text(
-                            text = stringResource(Res.string.explore),
-                            style = MaterialTheme.typography.displayLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            // 14dp under the title, the same gap Library leaves
-                            // above its first card (8dp title + 6dp Replay row).
-                            modifier = Modifier.padding(
-                                start = PAGE_GUTTER,
-                                end = PAGE_GUTTER,
-                                top = 8.dp,
-                                bottom = 14.dp,
-                            ),
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = PAGE_GUTTER,
+                                    end = PAGE_GUTTER,
+                                    top = 8.dp,
+                                    bottom = 14.dp,
+                                ),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.explore),
+                                style = MaterialTheme.typography.displayLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outline),
+                            )
+                        }
                     }
                 }
                 when (state) {
@@ -155,6 +169,7 @@ private fun MoodGenreCard(
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
             .clip(MOOD_CARD_SHAPE)
+            .border(1.dp, Color(0xFF262626), MOOD_CARD_SHAPE)
             .clickable(onClick = onClick),
     )
 }
@@ -218,15 +233,13 @@ fun MoodGenreSleeve(
 private class MoodTone(val stripe: Color, val placeholder: Color, val duotone: ColorFilter)
 
 private fun moodTone(item: MoodGenre): MoodTone {
-    val base = item.stripeColor?.let { Color(it.toInt()) } ?: fallbackMoodColor(item.title)
-    // YouTube's palette is already pastel; a touch of black keeps it from
-    // glowing against the black page.
-    val stripe = lerp(base, Color.Black, .08f)
-    val shadow = lerp(base, Color.Black, .68f)
-    val highlight = lerp(base, Color.White, .32f)
+    val base = fallbackMoodColor(item.title)
+    val stripe = lerp(base, RelocPalette.Void, 0.35f)
+    val shadow = RelocPalette.Void
+    val highlight = lerp(base, RelocPalette.White, 0.62f)
     return MoodTone(
         stripe = stripe,
-        placeholder = lerp(shadow, highlight, .45f),
+        placeholder = lerp(shadow, highlight, 0.28f),
         duotone = duotone(shadow, highlight),
     )
 }
@@ -250,22 +263,22 @@ private fun duotone(shadow: Color, highlight: Color): ColorFilter {
     )
 }
 
-/** For a button that came without YouTube's colour: muted, never neon. */
+/** Deterministic neutral silver-gelatin ramp per category title (`r == g == b`). */
 private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
-    0 -> Color(0xFFCC6A55)
-    1 -> Color(0xFFC07A92)
-    2 -> Color(0xFF9C8AC0)
-    3 -> Color(0xFF8090C8)
-    4 -> Color(0xFFD0A060)
-    5 -> Color(0xFF6A88B0)
-    6 -> Color(0xFF7AAED0)
-    else -> Color(0xFF86B890)
+    0 -> Color(0xFF1A1A1A)
+    1 -> Color(0xFF222222)
+    2 -> Color(0xFF2A2A2A)
+    3 -> Color(0xFF1E1E1E)
+    4 -> Color(0xFF2E2E2E)
+    5 -> Color(0xFF181818)
+    6 -> Color(0xFF262626)
+    else -> Color(0xFF323232)
 }
 
 /** Gap between mood cards, in both directions. */
-private val MOOD_SPACING = 12.dp
+private val MOOD_SPACING = 10.dp
 
-private val MOOD_CARD_SHAPE = RoundedCornerShape(18.dp)
+private val MOOD_CARD_SHAPE = RoundedCornerShape(RelocCornerSm)
 
 /** Width over height; a two-column phone row lands at about 100dp tall. */
 const val MOOD_CARD_ASPECT = 1.72f
@@ -322,14 +335,26 @@ fun MoodGenrePlaylistsScreen(
         modifier = modifier.fillMaxSize(),
     ) {
         item {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outline),
+                )
+            }
         }
         when (state) {
             UiState.Loading -> feedSkeleton()

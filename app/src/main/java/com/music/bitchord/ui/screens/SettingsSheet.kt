@@ -654,7 +654,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "Music/Reloc".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -1438,14 +1438,14 @@ fun SettingsScreen(
             // connection — which is the part worth being able to narrow.
             if (syncedLyrics) {
                 val lyricStyleTitle = "Lyrics style"
-                row(lyricStyleTitle, "reloc", "coding", "prettier", "lyrics", "rust", "python", "javascript") {
+                row(lyricStyleTitle, "reloc", "original", "coding", "word", "prettier", "lyrics", "rust", "python", "javascript") {
                     SettingsRow(
                         icon = SfIcons.AutoAwesome,
                         title = lyricStyleTitle,
-                        subtitle = if (relocLyricStyle == RelocLyricStyle.CODING) {
-                            "Live-typed Prettier syntax editor · blank start · OUTPUT drawer"
-                        } else {
-                            "Classic Apple-style synced and word-by-word lyrics"
+                        subtitle = when (relocLyricStyle) {
+                            RelocLyricStyle.ORIGINAL -> "Synced and word-by-word lyrics · Original / Coding / Word"
+                            RelocLyricStyle.CODING -> "Live-typed Prettier syntax editor · Original / Coding / Word"
+                            RelocLyricStyle.WORD -> "Per-word darkroom spotlight · Original / Coding / Word"
                         },
                     )
                     SegmentedControl(
@@ -1920,7 +1920,9 @@ fun SettingsScreen(
                         .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AppIcon.entries.forEach { option ->
+                    // Show only Reloc's monochrome vinyl default icon; legacy BitChord
+                    // 3-wave alternate icon aliases stay registered in the manifest for safety.
+                    listOf(AppIcon.Default).forEach { option ->
                         val selected = option == selectedIcon
                         Column(
                             modifier = Modifier
@@ -2010,14 +2012,6 @@ fun SettingsScreen(
                 append("  ")
                 withLink(LinkAnnotation.Url("https://github.com/zhilana/reloc", linkStyles)) {
                     append("Reloc CLI")
-                }
-                append("\nBased on ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx/BitChord", linkStyles)) {
-                    append("BitChord")
-                }
-                append(" by ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("kushagrasinghx")
                 }
                 append(" · GPL-3.0")
             },

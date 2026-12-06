@@ -152,6 +152,7 @@ import com.music.bitchord.ui.components.ExplicitBadge
 import com.music.bitchord.ui.components.VideoThumbnails
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.theme.HideStatusBar
+import com.music.bitchord.ui.theme.RelocPalette
 import com.music.bitchord.ui.theme.rememberScreenOrientation
 import com.music.bitchord.ui.theme.StatusBarIcons
 import com.music.bitchord.ui.theme.stableStatusBarInsets
@@ -182,7 +183,6 @@ import com.music.bitchord.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -274,7 +274,7 @@ private const val QUEUE_FLICK_VELOCITY = 450f
  * theirs on as well, which is what makes the whole top of the player closable
  * rather than just its topmost 32dp. See the dismiss band in `NowPlayingScreen`.
  */
-private val DISMISS_STRIP_HEIGHT = 32.dp
+private val DISMISS_STRIP_HEIGHT = 44.dp
 /** The breathing room above the sleeve, needed twice: once to apply, once to measure past. */
 private val ART_BOX_TOP_PAD = 8.dp
 /**
@@ -601,7 +601,7 @@ private class DockFrame {
 private class LandscapeDockPose(val left: Float, val top: Float, val scale: Float)
 
 /** The placeholder tile's corners — one shape, not a new one every frame it moves. */
-private val TileShape = RoundedCornerShape(8.dp)
+private val TileShape = RoundedCornerShape(RelocSleeveCorner)
 
 /** The endpoint of the ordinary sleeve, not the animated clip's current share. */
 internal fun autoMixStaticSleeveShare(fullBleed: Boolean, settledShare: Float, revealing: Boolean): Float =
@@ -652,8 +652,8 @@ private fun WhileShown(shown: () -> Boolean, content: @Composable () -> Unit) {
  * longer goes full bleed at these widths, but the switch is still listed
  * there, unchanged, until that is decided on its own.
  */
-fun fullBleedArtworkAvailable(windowWidth: Dp): Boolean =
-    playerFillsWindow(windowWidth) || tabletSizedPlayer(windowWidth)
+@Suppress("UNUSED_PARAMETER")
+fun fullBleedArtworkAvailable(windowWidth: Dp): Boolean = false
 
 /**
  * Whether a player given the whole of a window this wide is still narrow enough
@@ -1054,7 +1054,17 @@ fun NowPlayingScreen(
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
     val fullCanvasWindow = playerFillsWindow(windowWidth)
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    // Reloc's darkroom stage presents album art as a crisp framed vinyl jacket
+    // with the spinning disc peeking out instead of an edge-to-edge banner.
+    // Spotify Canvas clips still run full-screen via [spotifyCanvasOnPhone], and
+    // music videos keep their full-width frame.
+    val fullBleedArt = false
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val onVinylSeekDelta: ((Long) -> Unit)? = if (controlsLocked || durationMs <= 0L) {
+        null
+    } else {
+        { deltaMs -> onSeek((position.positionMs + deltaMs).coerceIn(0L, durationMs)) }
+    }
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
     val coverEntry = remember(song.videoId, song.queueEntryId, queue, queueIndex) {
@@ -1752,7 +1762,7 @@ fun NowPlayingScreen(
     // in three places — the strip itself,
     // the scrim drawn over it and the banner's own height — which all have to
     // agree or the artwork and the credits under it move.
-    val topStrip = DISMISS_STRIP_HEIGHT
+    val topStrip = if (hideSongStatus) 32.dp else DISMISS_STRIP_HEIGHT
 
     // The band of the player a vertical drag belongs to rather than to whatever
     // is under it: from the top of the artwork to the bottom of the credits, in
@@ -2370,14 +2380,14 @@ fun NowPlayingScreen(
             val landscapeArtShape: () -> Shape = {
                 val t = dockT()
                 if (dock == null || t >= 1f) {
-                    dockFrame.cornerShape(LANDSCAPE_ART_CORNER)
+                    dockFrame.cornerShape(RelocSleeveCorner)
                 } else {
                     val scale = landscapeDockPose()?.scale?.takeIf { it > 0f } ?: 1f
-                    dockFrame.cornerShape(lerp(dock.miniArtCorner(), LANDSCAPE_ART_CORNER, t) / scale)
+                    dockFrame.cornerShape(lerp(dock.miniArtCorner(), RelocSleeveCorner, t) / scale)
                 }
             }
 
-            Box(modifier = Modifier.fillMaxSize().then(dockHost)) {
+            Box(modifier = Modifier.fillMaxSize().then(dockHost).background(RelocPalette.Void)) {
                 LandscapePlayerLayout(
                     pane = when {
                         lyricsOpen -> PlayerPane.Lyrics
@@ -2387,14 +2397,43 @@ fun NowPlayingScreen(
                     background = { backgroundModifier ->
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
-                        fullArtworkBlurContent(
-                            backgroundModifier
-                                .recordBackdrop(backdropLayer)
-                                .hazeSource(playerHaze)
-                                .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
-                        )
+                        Box(backgroundModifier.background(RelocPalette.Void)) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .recordBackdrop(backdropLayer)
+                                    .hazeSource(playerHaze)
+                                    .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
+                            ) {
+                                fullArtworkBlurContent(Modifier.fillMaxSize())
+                                RelocDarkroomBackdropDim(Modifier.fillMaxSize(), dimAlpha = 0.80f)
+                            }
+                            RelocDarkroomStardustLayer(
+                                isPlaying = isPlaying,
+                                reduceAnimation = reduceAnimation,
+                                visible = !videoMode,
+                                alpha = dockFade,
+                            )
+                        }
                     },
                     artwork = { artworkModifier ->
+                        RelocSleeveFrame(
+                            isPlaying = isPlaying,
+                            reduceAnimation = reduceAnimation,
+                            modifier = artworkModifier,
+                            showVinyl = !videoMode,
+                            cornerRadius = RelocSleeveCorner,
+                            onSeekDeltaMs = onVinylSeekDelta,
+                            sleeveScale = {
+                                val t = dockT()
+                                if (t >= 1f) landscapeArtScale else 1f + (landscapeArtScale - 1f) * t
+                            },
+                            sleeveTranslationX = {
+                                val t = dockT()
+                                if (t >= 1f) swipeSettle.value else swipeSettle.value * t
+                            },
+                            frameAlpha = dockFade,
+                        ) {
                         LandscapeArtwork(
                             art = art,
                             autoMixFrames = autoMixFrames,
@@ -2417,10 +2456,10 @@ fun NowPlayingScreen(
                             // bar is work nobody sees — see [dockMoving].
                             pausedForTransition = dockMoving || overlayOpen.value,
                             sleeveShape = landscapeArtShape,
-                            // Let go of on the way to the mini player, whose
-                            // cover sits flat in its bar.
-                            shadowFraction = dockT,
-                            modifier = artworkModifier
+                            // Shadow is carried by RelocSleeveFrame around the framed jacket.
+                            shadowFraction = { 0f },
+                            modifier = Modifier
+                                .fillMaxSize()
                                 .then(
                                     if (dock != null) {
                                         Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
@@ -2450,16 +2489,6 @@ fun NowPlayingScreen(
                                     }
                                 }
                                 .then(skipSwipeGesture)
-                                .graphicsLayer {
-                                    // The paused shrink and the swipe nudge are
-                                    // let go of on the way, as the portrait
-                                    // sleeve's are: the cover does neither.
-                                    val t = dockT()
-                                    val scale = if (t >= 1f) landscapeArtScale else 1f + (landscapeArtScale - 1f) * t
-                                    scaleX = scale
-                                    scaleY = scale
-                                    translationX = if (t >= 1f) swipeSettle.value else swipeSettle.value * t
-                                }
                                 // With a panel up the sleeve is the way back to
                                 // the player, as the portrait thumbnail is.
                                 .clickable(
@@ -2522,6 +2551,7 @@ fun NowPlayingScreen(
                                 bestPart = { BestPartPill(song, position, playerHaze, onSeek, overlayOpen = { overlayOpen.value }) },
                             )
                         }
+                        }
                     },
                     actions = playerActions,
                     mainPane = { compact ->
@@ -2561,24 +2591,33 @@ fun NowPlayingScreen(
                                 null
                             },
                             scrubber = {
-                                PlayerScrubber(
-                                    shown = shown,
-                                    durationMs = durationMs,
-                                    loading = versionAligning || audioVersionSwitching,
-                                    mixing = mixing && !scrub.scrubbing,
-                                    transitionWindow = transitionWindow
-                                        ?.takeIf { !scrub.scrubbing && it.end > it.start }
-                                        ?.let { it.start..it.end },
-                                    onScrub = onScrub,
-                                    onScrubFinished = onScrubFinished,
-                                ) {
-                                    PlaybackQualityLabel(
-                                        song = song,
-                                        isLoading = isLoading,
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .padding(horizontal = 8.dp),
-                                    )
+                                Column(Modifier.fillMaxWidth()) {
+                                    if (!compact) {
+                                        RelocMiniSpectrum(
+                                            isPlaying = isPlaying,
+                                            reduceAnimation = reduceAnimation,
+                                            modifier = Modifier.padding(bottom = 4.dp),
+                                        )
+                                    }
+                                    PlayerScrubber(
+                                        shown = shown,
+                                        durationMs = durationMs,
+                                        loading = versionAligning || audioVersionSwitching,
+                                        mixing = mixing && !scrub.scrubbing,
+                                        transitionWindow = transitionWindow
+                                            ?.takeIf { !scrub.scrubbing && it.end > it.start }
+                                            ?.let { it.start..it.end },
+                                        onScrub = onScrub,
+                                        onScrubFinished = onScrubFinished,
+                                    ) {
+                                        PlaybackQualityLabel(
+                                            song = song,
+                                            isLoading = isLoading,
+                                            modifier = Modifier
+                                                .align(Alignment.Center)
+                                                .padding(horizontal = 8.dp),
+                                        )
+                                    }
                                 }
                             },
                             transport = {
@@ -2713,7 +2752,7 @@ fun NowPlayingScreen(
                     .fillMaxSize()
                     .onSizeChanged { playerBounds = it }
                     .then(dockHost)
-                    .background(Color.Black),
+                    .background(RelocPalette.Void),
             ) {
                 // Three themes, one rule between them: a full-screen Spotify Canvas
                 // is its own backdrop until a panel opens.
@@ -2813,7 +2852,17 @@ fun NowPlayingScreen(
                             .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
                             .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                     )
+                    RelocDarkroomBackdropDim(
+                        modifier = Modifier.fillMaxSize(),
+                        dimAlpha = if (spotifyCanvasPresentation) 0.16f else 0.80f,
+                    )
                 }
+                RelocDarkroomStardustLayer(
+                    isPlaying = isPlaying,
+                    reduceAnimation = reduceAnimation,
+                    visible = !spotifyCanvasPresentation,
+                    alpha = dockFade,
+                )
 
                 // Mount once, behind the controls. A known portrait aspect changes the
                 // invisible view to full-player bounds before its first frame is shown.
@@ -3177,20 +3226,26 @@ fun NowPlayingScreen(
                                     IntOffset(
                                         x = 0,
                                         y = lerp(
-                                            6.dp,
-                                            (topStrip - 5.dp).coerceAtLeast(0.dp) / 2,
+                                            4.dp,
+                                            (topStrip - 3.dp).coerceAtLeast(0.dp) / 2,
                                             p(),
                                         ).roundToPx(),
                                     )
                                 }
-                                .width(38.dp)
-                                .height(5.dp)
+                                .width(32.dp)
+                                .height(3.dp)
                                 .graphicsLayer { alpha = spotifyChromeAlpha }
-                                .shadow(2.dp, RoundedCornerShape(3.dp), clip = false)
-                                .clip(RoundedCornerShape(3.dp))
-                                .additiveChrome(LocalPlayerChrome.current)
-                                .background(chromeWhite(0.70f)),
+                                .clip(RoundedCornerShape(1.5.dp))
+                                .background(RelocPalette.Ash),
                         )
+                        WhileShown({ !collapseAlmostDone }) {
+                            RelocTopHeaderTag(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .offset(y = 12.dp)
+                                    .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
+                            )
+                        }
                         // [p] is the shared album-to-panel transition. Keeping this in
                         // composition until its final frame gives the caption a real
                         // fade on both entry and exit, but removes its click target
@@ -3359,13 +3414,21 @@ fun NowPlayingScreen(
                         // over once the credits row and the gap above it have had
                         // theirs. Sizing it off the width alone is what pushed the
                         // credits down across the scrubber on anything but a phone.
-                        val wantArt = minOf(maxWidth, roomy - ART_TITLE_GAP - HEADER_HEIGHT)
+                        val vinylEnabled = !fullBleedArt && !videoMode && !spotifyCanvasPresentation
+                        val artWidthCap = if (vinylEnabled) {
+                            maxWidth / (1f + RelocVinylWidthRatio)
+                        } else {
+                            maxWidth
+                        }
+                        val wantArt = minOf(artWidthCap, roomy - ART_TITLE_GAP - HEADER_HEIGHT)
                         // Held to what the box has actually got, for the single frame it
                         // takes the gaps below to catch up with a change in their own
                         // height: a sleeve a few dp under for one frame is a better
                         // failure than a credits row overhanging the lyric strip.
                         val fullArt = minOf(wantArt, maxHeight - ART_TITLE_GAP - HEADER_HEIGHT)
                             .coerceAtLeast(THUMB_SIZE)
+                        val vinylPeek = if (vinylEnabled) fullArt * RelocVinylWidthRatio else 0.dp
+                        val expandedArtStart = ((maxWidth - fullArt - vinylPeek) / 2).coerceAtLeast(0.dp)
                         // What's left over once the sleeve, the gap and the credits have
                         // had theirs. A few dp on a phone; the better part of a
                         // centimetre on anything taller, and since the group is centred,
@@ -3449,7 +3512,7 @@ fun NowPlayingScreen(
                         // Expanded and height-bound, the sleeve is narrower than the
                         // player and has to be centred in it; collapsed, it belongs
                         // hard against the left edge with the credits beside it.
-                        fun artStart(): Dp = lerp((maxWidth - fullArt) / 2, 0.dp, p())
+                        fun artStart(): Dp = lerp(expandedArtStart, 0.dp, p())
                         fun regularTitleTop(): Dp = lerp(groupTop + fullArt + ART_TITLE_GAP, 0.dp, p())
                         // Once Spotify's control deck has left, keep the only remaining
                         // player chrome against the bottom edge instead of stranding it
@@ -3526,7 +3589,7 @@ fun NowPlayingScreen(
                         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                         val square = with(density) {
                             val side = fullArt.roundToPx()
-                            val start = ((maxWidth - fullArt) / 2).roundToPx()
+                            val start = expandedArtStart.roundToPx()
                             val left = if (rtl) boxWidthPx - start - side else start
                             val x = ((playerBounds.width - boxWidthPx) / 2f).roundToInt() + left
                             val y = groupTop.roundToPx() - bannerTopPx
@@ -3648,10 +3711,25 @@ fun NowPlayingScreen(
                         // it docks.
                         fun sleeveShown(): Float = bannerShown() * dockT()
                         fun sleeveCorner(): Dp {
-                            val corner = 8.dp * (1f - sleeveShown())
+                            val corner = RelocSleeveCorner * (1f - sleeveShown())
                             val t = dockT()
                             return if (dock == null || t >= 1f) corner else lerp(dock.miniArtCorner(), corner, t)
                         }
+
+                        // Peeking monochrome vinyl record tucked behind the album jacket.
+                        RelocPortraitVinylLayer(
+                            visible = vinylEnabled,
+                            isPlaying = isPlaying,
+                            reduceAnimation = reduceAnimation,
+                            rtl = rtl,
+                            cardRect = ::cardRect,
+                            collapseProgress = p,
+                            bannerShare = ::bannerShare,
+                            cardScale = ::cardScale,
+                            dockFade = dockFade,
+                            swipeTranslationX = { swipeSettle.value },
+                            onSeekDeltaMs = onVinylSeekDelta,
+                        )
 
                         // The sleeve proper — card, banner and thumbnail in turn, see
                         // [sleeveRect]. Separate from the slot below, which keeps the
@@ -3779,7 +3857,11 @@ fun NowPlayingScreen(
                                 // The banner dissolves into the backdrop where the
                                 // card's bottom edge would have been, and firms back
                                 // up into that edge as it collapses.
-                                .artworkBottomFade(::sleeveShown, ::stillFadeFraction),
+                                .artworkBottomFade(::sleeveShown, ::stillFadeFraction)
+                                .relocSleeveHairline(
+                                    cornerRadius = ::sleeveCorner,
+                                    alpha = { (1f - sleeveShown()) * dockT() },
+                                ),
                         ) {
                             // Empty state lives on this tile, not the AsyncImage: a
                             // background *and* a painter both trying to fill the same
@@ -4108,7 +4190,7 @@ fun NowPlayingScreen(
                                         VideoLoadingBackdrop(
                                             Modifier
                                                 .fillMaxSize()
-                                                .clip(RoundedCornerShape(10.dp)),
+                                                .clip(RoundedCornerShape(RelocSleeveCorner)),
                                         )
                                     }
                                     MusicVideoSurface(
@@ -4117,7 +4199,7 @@ fun NowPlayingScreen(
                                         onRenderedChanged = { videoRendered = it },
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(10.dp)),
+                                            .clip(RoundedCornerShape(RelocSleeveCorner)),
                                     )
                                     VideoCornerControls(
                                         fullscreen = false,
@@ -4616,6 +4698,15 @@ fun NowPlayingScreen(
                                 .padding(vertical = 4.dp),
                         )
                     }
+                    }
+                    if (!spotifyCanvasPresentation) {
+                        RelocMiniSpectrum(
+                            isPlaying = isPlaying,
+                            reduceAnimation = reduceAnimation,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp, bottom = 2.dp),
+                        )
                     }
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
                     PlayerScrubber(

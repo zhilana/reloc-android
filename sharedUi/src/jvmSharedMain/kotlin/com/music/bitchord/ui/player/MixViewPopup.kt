@@ -20,6 +20,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -103,8 +104,8 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val PopupShape = RoundedCornerShape(24.dp)
-private val ScrimColor = Color.Black.copy(alpha = 0.6f)
+private val PopupShape = RoundedCornerShape(8.dp)
+private val ScrimColor = Color.Black.copy(alpha = 0.68f)
 private val PopupColor = Color(0xFF0D0D0D)
 private val PopupMaxWidth = 480.dp
 
@@ -114,20 +115,20 @@ private val DeckHeight = 110.dp
 private val DeckTop = 16.dp
 private val DeckBottomInset = 34.dp
 
-/** The DJ deck palette: lows, mids, highs, the transition frame and the faders. */
-private val LowColor = Color(0xFF2E45E6)
-private val MidColor = Color(0xFFE08B35)
-private val HighColor = Color(0xFFF1DDC4)
+/** Monochrome darkroom deck palette: lows, mids, highs, the transition frame and faders. */
+private val LowColor = Color(0xFF666666)
+private val MidColor = Color(0xFFB0B0B0)
+private val HighColor = Color(0xFFFFFFFF)
 
 /** One deck's waveform layers, lows outermost. */
 private class WaveColors(val low: Color, val mid: Color, val high: Color)
 
-/** The reference palette, until a cover's own colours are in. */
+/** The reference monochrome palette. */
 private val DefaultWaveColors = WaveColors(LowColor, MidColor, HighColor)
-private val FrameColor = Color(0xFF3A9BDC)
-private val FaderColor = Color(0xFFF2C230)
-private val PanelColor = Color(0xFF1E1E1E)
-private val ChipColor = Color(0xFF2A2A2A)
+private val FrameColor = Color(0xFFD0D0D0)
+private val FaderColor = Color(0xFFFFFFFF)
+private val PanelColor = Color(0xFF141414)
+private val ChipColor = Color(0xFF222222)
 private val SecondaryText = Color.White.copy(alpha = 0.55f)
 
 /**
@@ -214,6 +215,7 @@ internal fun MixViewPopup(
                                 .background(PopupColor.copy(alpha = 0.94f))
                         },
                     )
+                    .border(1.dp, Color(0xFF2A2A2A), PopupShape)
                     // Taps on the card are the card's, not the scrim's.
                     .clickable(
                         indication = null,
@@ -643,53 +645,14 @@ private val WaveColorCache = java.util.concurrent.ConcurrentHashMap<String, Wave
 private const val WAVE_COLOR_FADE_MS = 900
 
 private fun waveColorsOf(colors: List<Color>): WaveColors {
-    val hsv = colors.map { hsvOf(it) }
-    if (hsv.isEmpty()) return DefaultWaveColors
-    val vivid = hsv.maxBy { it[1] * (0.4f + it[2]) }
-    // A sleeve with no real colour in it: draw it in greys rather than tint them.
-    if (vivid[1] < GREY_SATURATION) {
-        return WaveColors(Color(0xFF7D7D86), Color(0xFFB9B9C2), Color(0xFFF2F2F5))
+    if (colors.isEmpty()) return DefaultWaveColors
+    val lum = colors.map { 0.299f * it.red + 0.587f * it.green + 0.114f * it.blue }
+    val spread = (lum.max() - lum.min()).coerceIn(0f, 1f)
+    return if (spread < 0.2f) {
+        WaveColors(Color(0xFF6E6E6E), Color(0xFFB4B4B4), Color(0xFFF2F2F2))
+    } else {
+        DefaultWaveColors
     }
-    val contrast = hsv
-        .filter { it !== vivid && it[1] >= GREY_SATURATION }
-        .maxByOrNull { hueDistance(it[0], vivid[0]) * it[1] }
-        ?.takeIf { hueDistance(it[0], vivid[0]) >= MIN_HUE_GAP }
-        ?.get(0)
-        // Nothing far enough round the wheel: a neighbour of the main hue, so the layers still part.
-        ?: ((vivid[0] + 40f) % 360f)
-    return WaveColors(
-        low = Color.hsv(vivid[0], vivid[1].coerceIn(0.55f, 0.9f), 0.88f),
-        mid = Color.hsv(contrast, 0.62f, 0.95f),
-        high = Color.hsv(vivid[0], 0.16f, 1f),
-    )
-}
-
-/** Below this saturation a colour reads as grey. */
-private const val GREY_SATURATION = 0.14f
-
-/** The least hue gap, in degrees, that keeps the mids apart from the lows. */
-private const val MIN_HUE_GAP = 35f
-
-private fun hueDistance(a: Float, b: Float): Float {
-    val d = kotlin.math.abs(a - b) % 360f
-    return if (d > 180f) 360f - d else d
-}
-
-/** [color] as hue (degrees), saturation and value. */
-private fun hsvOf(color: Color): FloatArray {
-    val r = color.red
-    val g = color.green
-    val b = color.blue
-    val max = maxOf(r, g, b)
-    val min = minOf(r, g, b)
-    val delta = max - min
-    val hue = when {
-        delta == 0f -> 0f
-        max == r -> 60f * (((g - b) / delta) % 6f)
-        max == g -> 60f * ((b - r) / delta + 2f)
-        else -> 60f * ((r - g) / delta + 4f)
-    }.let { if (it < 0f) it + 360f else it }
-    return floatArrayOf(hue, if (max == 0f) 0f else delta / max, max)
 }
 
 /**
@@ -746,10 +709,7 @@ private val PitchClasses = mapOf(
 private val MajorCamelot = intArrayOf(8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1)
 private val MinorCamelot = intArrayOf(5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10)
 
-/** The wheel's hue for each number, 1 through 12. */
-private val CamelotHues = floatArrayOf(165f, 135f, 100f, 55f, 30f, 10f, 345f, 310f, 280f, 245f, 215f, 190f)
-
-/** "F minor" → 4A, tinted the way DJ software colours its key wheel; null for a key it cannot read. */
+/** "F minor" → 4A, styled in high-contrast darkroom monochrome; null for a key it cannot read. */
 private fun camelotOf(key: String): Camelot? {
     val parts = key.trim().replace('#', '♯').replace('b', '♭').split(' ')
     if (parts.size != 2) return null
@@ -760,8 +720,7 @@ private fun camelotOf(key: String): Camelot? {
         else -> return null
     }
     val number = if (minor) MinorCamelot[pitch] else MajorCamelot[pitch]
-    val hue = CamelotHues[number - 1]
-    val color = if (minor) Color.hsv(hue, 0.32f, 0.93f) else Color.hsv(hue, 0.62f, 0.9f)
+    val color = if (minor) Color(0xFFB8B8B8) else Color(0xFFFFFFFF)
     return Camelot("$number${if (minor) "A" else "B"}", color)
 }
 

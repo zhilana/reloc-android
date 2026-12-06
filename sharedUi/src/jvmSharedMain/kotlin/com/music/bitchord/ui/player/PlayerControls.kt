@@ -20,7 +20,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import dev.chrisbanes.haze.HazeState
 import com.music.bitchord.ui.components.liveMenuFrost
-import com.music.bitchord.ui.components.MenuFrostDark
+import com.music.bitchord.ui.theme.RelocPalette
 import com.music.bitchord.playback.PlaybackPosition
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.mutableStateOf
@@ -116,6 +116,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -156,6 +157,19 @@ private const val SHUFFLE_TAP_WINDOW_MS = 400L
  */
 private const val AUTOPLAY_TAP_WINDOW_MS = 700L
 
+// Pure neutral monochrome darkroom control surfaces (`r == g == b`).
+private val RelocDockBg = Color(0xFF121212)
+private val RelocDockBorder = Color(0xFF262626)
+private val RelocTrackInactive = Color(0xFF2A2A2A)
+private val RelocTrackMarker = Color(0xFF6E6E6E)
+private val RelocVolumeActive = Color(0xFFD8D8D8)
+private val RelocTimeInk = Color(0xFFA0A0A0)
+private val RelocRimTop = Color(0xFF3A3A3A)
+private val RelocRimBottom = Color(0xFF222222)
+private val RelocControlShape = RoundedCornerShape(6.dp)
+private val RelocDockShape = RoundedCornerShape(8.dp)
+private val RelocPlayButtonShape = RoundedCornerShape(8.dp)
+
 /**
  * "Playing from …", "Played by …" or the radio station — what the player is
  * playing *out of*, in the words the caption uses.
@@ -184,29 +198,30 @@ internal fun PlaybackOriginCaption(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val chrome = LocalPlayerChrome.current
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
+            letterSpacing = 0.7.sp,
             shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.55f),
+                color = Color.Black.copy(alpha = 0.65f),
                 offset = Offset(0f, 1f),
-                blurRadius = 4f,
+                blurRadius = 3f,
             ),
         ),
-        color = Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f),
+        color = RelocPalette.Silver.copy(alpha = 0.80f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
         modifier = modifier
-            .additiveChrome(chrome)
             .clickable(onClick = onClick)
             .padding(contentPadding),
     )
 }
 
 /** How far [PlayerScrubber] draws its times above the slot they are laid out in. */
-internal val SCRUBBER_LABEL_LIFT = 9.dp
+internal val SCRUBBER_LABEL_LIFT = 6.dp
 
 /**
  * The seek bar, with elapsed and remaining either side under it and
@@ -241,20 +256,47 @@ internal fun PlayerScrubber(
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     Column(Modifier.fillMaxWidth()) {
-        val ink = sliderInk()
-        ThinSlider(
-            value = shown,
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubFinished,
-            loading = loading,
-            mixing = mixing,
-            mixPulse = mixPulse,
-            transitionWindow = transitionWindow,
-            vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
-            markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
-        )
+        val showHandle = !loading && !mixing && mixPulse.cover < 0.05f
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawWithContent {
+                    drawContent()
+                    if (showHandle && size.width > 0f) {
+                        val handleRadius = 4.dp.toPx()
+                        val haloRadius = 5.5.dp.toPx()
+                        val fraction = shown.coerceIn(0f, 1f)
+                        val cx = (size.width * fraction).coerceIn(handleRadius, (size.width - handleRadius).coerceAtLeast(handleRadius))
+                        val cy = size.height * 0.5f
+                        drawCircle(
+                            color = RelocPalette.Void.copy(alpha = 0.9f),
+                            radius = haloRadius,
+                            center = Offset(cx, cy),
+                        )
+                        drawCircle(
+                            color = RelocPalette.White,
+                            radius = handleRadius,
+                            center = Offset(cx, cy),
+                        )
+                    }
+                },
+        ) {
+            ThinSlider(
+                value = shown,
+                onValueChange = onScrub,
+                onValueChangeFinished = onScrubFinished,
+                loading = loading,
+                mixing = mixing,
+                mixPulse = mixPulse,
+                transitionWindow = transitionWindow,
+                idleHeight = 2.5.dp,
+                activeHeight = 4.dp,
+                vibrant = false,
+                activeColor = RelocPalette.White,
+                inactiveColor = RelocTrackInactive,
+                markerColor = RelocTrackMarker,
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -262,20 +304,20 @@ internal fun PlayerScrubber(
                 // so pull the labels back up under it.
                 .offset(y = -SCRUBBER_LABEL_LIFT),
         ) {
-            // Dodged like the bottom row's glyphs — see [SCRUBBER_LABELS_DODGED].
-            val chrome = LocalPlayerChrome.current
-            val dodged = chrome && SCRUBBER_LABELS_DODGED
-            val timeColor = if (dodged) brightRowInk() else chromeWhite(0.55f)
+            val timeStyle = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = FontFamily.Monospace,
+                fontFeatureSettings = "tnum",
+                fontSize = 11.sp,
+                letterSpacing = 0.4.sp,
+            )
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome)),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = formatTime((shown * durationMs).toLong()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = timeColor,
+                    style = timeStyle,
+                    color = RelocTimeInk,
                 )
                 Text(
                     text = if (showTotalDuration && totalDuration != null) {
@@ -283,8 +325,8 @@ internal fun PlayerScrubber(
                     } else {
                         "-" + formatTime(durationMs - (shown * durationMs).toLong())
                     },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = timeColor,
+                    style = timeStyle,
+                    color = RelocTimeInk,
                 )
             }
             // Pinned to the box's own centre rather than squeezed into the gap
@@ -331,10 +373,12 @@ private fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
             }
             .additiveChrome(LocalPlayerChrome.current),
         style = MaterialTheme.typography.labelMedium.copy(
+            fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Medium,
-            fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+            fontSize = 10.5.sp,
+            letterSpacing = 0.8.sp,
         ),
-        color = chromeWhite(0.85f),
+        color = RelocPalette.Ink,
         maxLines = 1,
     )
 }
@@ -439,10 +483,13 @@ private fun NerdStatsLines(song: Song) {
     // entirely. The shadow costs nothing on a dark background and is what
     // keeps it legible on a bright one.
     val nerdStyle = MaterialTheme.typography.labelSmall.copy(
+        fontFamily = FontFamily.Monospace,
+        fontSize = 10.sp,
+        letterSpacing = 0.3.sp,
         shadow = Shadow(
-            color = Color.Black.copy(alpha = 0.55f),
+            color = Color.Black.copy(alpha = 0.65f),
             offset = Offset(0f, 1f),
-            blurRadius = 4f,
+            blurRadius = 3f,
         ),
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -561,15 +608,15 @@ internal fun BestPartPill(
             shrinkVertically(tween(BEST_PART_FADE_MS, delayMillis = BEST_PART_FADE_MS / 2)),
         modifier = modifier,
     ) {
-        val shape = CircleShape
+        val shape = RelocControlShape
         val label = stringResource(Res.string.best_part)
         val description = stringResource(Res.string.best_part_description)
-        val chrome = LocalPlayerChrome.current
         Box(
             modifier = Modifier
                 .padding(top = 8.dp)
                 .clip(shape)
                 .glassFrost(hazeState, flat = reduceDynamicBlur || overlayOpen() || autoMixHold())
+                .border(1.dp, RelocPalette.HairlineStrong, shape)
                 .clickable(role = Role.Button) {
                     val target = at ?: return@clickable
                     haptics.play(Haptic.Tap)
@@ -578,31 +625,25 @@ internal fun BestPartPill(
                 }
                 .semantics { contentDescription = description },
         ) {
-            // The star and ⋯ discs' own fill over the frost, so the three
-            // read as one material, then the rim over both.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .vibrantChrome(chrome)
-                    .background(discFill(chrome)),
-            )
-            Box(Modifier.matchParentSize().glassRim(shape))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 12.dp, end = 15.dp, top = 7.dp, bottom = 7.dp),
+                modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
             ) {
                 Icon(
                     imageVector = BitChordIcons.MusicNote,
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp),
+                    tint = RelocPalette.White,
+                    modifier = Modifier.size(14.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(5.dp))
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.W700,
-                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 0.6.sp,
+                    ),
+                    fontWeight = FontWeight.SemiBold,
+                    color = RelocPalette.White,
                     maxLines = 1,
                 )
             }
@@ -648,9 +689,10 @@ internal fun TransportRow(
     compact: Boolean = false,
     animationsActive: Boolean = true,
 ) {
-    val playSize = if (compact) 58.dp else 74.dp
-    val playTouch = if (compact) 76.dp else 92.dp
-    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    val playBoxSize = if (compact) 52.dp else 64.dp
+    val playIconSize = if (compact) 28.dp else 34.dp
+    val playTouch = if (compact) 68.dp else 80.dp
+    val skipSize = if (compact) 34.dp else PLAYER_SKIP_ICON_SIZE
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
@@ -663,8 +705,6 @@ internal fun TransportRow(
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
-        // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
-        // the three buttons spread a little further apart from each other.
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -684,22 +724,56 @@ internal fun TransportRow(
             // Same footprint as the play/pause target — a smaller box here
             // would shunt everything below it on every load.
             Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(if (compact) 30.dp else 38.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(playBoxSize)
+                        .clip(RelocPlayButtonShape)
+                        .background(RelocDockBg)
+                        .border(1.dp, RelocPalette.HairlineStrong, RelocPlayButtonShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        color = RelocPalette.White,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(if (compact) 22.dp else 26.dp),
+                    )
+                }
             }
         } else {
-            TransportGlyph(
-                icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
-                contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                size = playSize,
-                touchSize = playTouch,
-                onClick = onPlayPause,
-                haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                playPauseMotion = playPauseMotion,
-            )
+            val haptics = rememberHaptics()
+            val playInteraction = remember { MutableInteractionSource() }
+            val playDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
+            Box(
+                modifier = Modifier
+                    .size(playTouch)
+                    .clickable(
+                        interactionSource = playInteraction,
+                        indication = null,
+                    ) {
+                        haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                        playPauseMotion.onTap()
+                        onPlayPause()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(playBoxSize)
+                        .clip(RelocPlayButtonShape)
+                        .background(RelocPalette.White),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ExpandedPlayPauseGlyph(
+                        motion = playPauseMotion,
+                        interactionSource = playInteraction,
+                        playPainter = painterResource(Res.drawable.ic_player_play),
+                        pausePainter = painterResource(Res.drawable.ic_player_pause),
+                        contentDescription = playDescription,
+                        tint = RelocPalette.Void,
+                        modifier = Modifier.size(playIconSize),
+                    )
+                }
+            }
         }
         TransportGlyph(
             icon = Res.drawable.ic_player_next,
@@ -715,8 +789,8 @@ internal fun TransportRow(
     }
 }
 
-/** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
-internal val VOLUME_ROW_HEIGHT = 32.dp
+/** ThinSlider's fixed touch target at the volume bar's size: 4dp + 22dp. */
+internal val VOLUME_ROW_HEIGHT = 26.dp
 
 /** The volume bar between its two speaker glyphs. */
 @Composable
@@ -729,7 +803,6 @@ internal fun VolumeRow(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
-    val chrome = LocalPlayerChrome.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -737,28 +810,27 @@ internal fun VolumeRow(
         Icon(
             Icons.AutoMirrored.Rounded.VolumeDown,
             contentDescription = null,
-            tint = if (chrome) brightRowInk() else chromeWhite(0.5f),
-            modifier = Modifier.size(20.dp).brightRowChrome(chrome),
+            tint = RelocPalette.Dim,
+            modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(10.dp))
-        val ink = sliderInk()
         ThinSlider(
             value = value(),
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
-            idleHeight = 6.dp,
-            activeHeight = 10.dp,
+            idleHeight = 2.dp,
+            activeHeight = 4.dp,
             modifier = Modifier.weight(1f),
-            vibrant = ink != null,
-            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
-            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            vibrant = false,
+            activeColor = RelocVolumeActive,
+            inactiveColor = RelocTrackInactive,
         )
         Spacer(Modifier.width(10.dp))
         Icon(
             Icons.AutoMirrored.Rounded.VolumeUp,
             contentDescription = null,
-            tint = if (chrome) brightRowInk() else chromeWhite(0.5f),
-            modifier = Modifier.size(20.dp).brightRowChrome(chrome),
+            tint = RelocPalette.Dim,
+            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -1012,15 +1084,15 @@ internal fun CircleGlyph(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.34f else CIRCLE_DISC_ALPHA,
-        label = "glyphDisc",
-    )
-    val chrome = LocalPlayerChrome.current
+    val containerColor = if (active) RelocPalette.White else RelocDockBg
+    val borderColor = if (active) RelocPalette.White else RelocDockBorder
+    val glyphTint = if (active) RelocPalette.Void else RelocPalette.Ink
     Box(
         modifier = modifier
             .size(34.dp)
-            .clip(CircleShape)
+            .clip(RelocControlShape)
+            .background(containerColor)
+            .border(1.dp, borderColor, RelocControlShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1030,17 +1102,6 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The disc carries the blend, dodged as the bottom row's glyphs are, and
-        // the glyph sits on it in plain white. The ink is mixed in at a few times
-        // the plain disc's strength: a dodge laid on this thinly is next to nothing.
-        Box(
-            Modifier
-                .matchParentSize()
-                .vibrantChrome(chrome)
-                .background(discFill(chrome, discAlpha)),
-        )
-        // Outside the blend: the rim is light catching the edge, not ink.
-        Box(Modifier.matchParentSize().glassRim(CircleShape))
         Crossfade(
             targetState = icon,
             animationSpec = tween(durationMillis = 180),
@@ -1049,8 +1110,8 @@ internal fun CircleGlyph(
             Icon(
                 imageVector = glyph,
                 contentDescription = contentDescription,
-                tint = Color.White,
-                modifier = Modifier.size(19.dp),
+                tint = glyphTint,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -1091,59 +1152,38 @@ internal fun rememberAutoMixFrostHold(): () -> Boolean {
  */
 internal fun Modifier.glassFrost(hazeState: HazeState?, flat: Boolean): Modifier =
     if (flat || hazeState == null) {
-        background(MenuFrostDark.copy(alpha = GLASS_FLAT_ALPHA))
+        background(RelocDockBg.copy(alpha = 0.92f))
     } else {
-        liveMenuFrost(hazeState, MenuFrostDark, alpha = GLASS_SLAB_ALPHA)
+        liveMenuFrost(hazeState, RelocDockBg, alpha = 0.72f)
     }
 
 /**
- * The star and ⋯ discs beside the credits, behind one frost between them.
- *
- * One blur, cut to both circles, rather than one per disc: the two always move
- * together (a skip's slide, the collapse), and each would otherwise be blurred
- * again on every frame of it, side by side, from the same source.
+ * The star and ⋯ controls beside the credits. Each button renders its own
+ * neutral `#121212` architectural tile (`1.dp` `#262626` border).
  */
 @Composable
 internal fun GlassDiscPair(
     hazeState: HazeState?,
-    /** See [BestPartPill]'s, which goes flat for the same reason. */
+    /** Kept for signature compatibility with portrait/landscape callers. */
     overlayOpen: () -> Boolean,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val autoMixHold = rememberAutoMixFrostHold()
-    Box(modifier) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .clip(DiscPairShape)
-                .glassFrost(hazeState, flat = reduceDynamicBlur || overlayOpen() || autoMixHold()),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, content = content)
-    }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /**
- * A disc at each end of a row as tall as one: both glyphs, or the ⋯ alone
- * (a row no wider than it is tall) for a guest, who gets no star.
- */
-private val DiscPairShape = GenericShape { size, _ ->
-    val d = size.height
-    addOval(Rect(0f, 0f, d, d))
-    if (size.width >= d * 1.5f) addOval(Rect(size.width - d, 0f, size.width, d))
-}
-
-/**
- * Glass's edge: a hairline rim, brighter along the top where the light would
- * catch it. One rim for the Best Part pill and the star and ⋯ discs, so they
- * read as the same material.
+ * Crisp neutral darkroom hairline rim for player buttons and badges.
  */
 internal fun Modifier.glassRim(shape: Shape): Modifier = border(
     width = 1.dp,
     brush = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.42f),
-        1f to Color.White.copy(alpha = 0.14f),
+        0f to RelocRimTop,
+        1f to RelocRimBottom,
     ),
     shape = shape,
 )
@@ -1239,12 +1279,12 @@ private fun TransportGlyph(
     }
 }
 
-/** The skip glyphs' width, and their touch box, beside the larger play button. */
-private val PLAYER_SKIP_ICON_SIZE = 53.dp
-private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
+/** The skip glyphs' width, and their touch box, beside the inverted play button. */
+private val PLAYER_SKIP_ICON_SIZE = 42.dp
+private val PLAYER_SKIP_TOUCH_SIZE = 56.dp
 
 /** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
-private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
+private val PLAYER_PRESS_CIRCLE_DIAMETER = 52.dp
 
 /**
  * The skip glyphs are drawn a little flatter than they are wide, so the pair
@@ -1331,8 +1371,9 @@ private fun Pill(
     Row(
         modifier = modifier
             .height(BOTTOM_ACTION_SIZE)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.12f))
+            .clip(RelocDockShape)
+            .background(RelocDockBg)
+            .border(1.dp, RelocDockBorder, RelocDockShape)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.82f,
@@ -1350,7 +1391,7 @@ private fun PillDivider() {
         Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(Color.White.copy(alpha = 0.20f)),
+            .background(RelocDockBorder),
     )
 }
 
@@ -1489,14 +1530,13 @@ private fun PillSegment(
 ) {
     val haptics = rememberHaptics()
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val chrome = LocalPlayerChrome.current
+    val bgColor = if (highlighted) RelocPalette.White else Color.Transparent
+    val tint = if (highlighted) RelocPalette.Void else RelocPalette.Silver
     Box(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
-            // Round the highlight and both fades, not inside them — see [CircleGlyph].
-            .additiveChrome(chrome && !vibrant)
-            .background(if (highlighted) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(bgColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1512,28 +1552,19 @@ private fun PillSegment(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = when {
-            vibrant && chrome -> brightRowInk()
-            !highlighted -> chromeWhite(0.75f)
-            chrome -> Color.White.copy(alpha = CHROME_FULL_ALPHA)
-            else -> Color.White
-        }
         Crossfade(
             targetState = loading,
-            modifier = Modifier.vibrantChrome(chrome && vibrant),
             animationSpec = tween(durationMillis = 200),
             label = "pillSegmentLoading",
         ) { isLoading ->
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(17.dp),
-                    color = Color.White,
+                    color = tint,
                     strokeWidth = 2.dp,
                 )
             } else if (icon != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // The size travels with the icon, so the outgoing glyph
-                    // fades at its own size rather than the incoming one's.
                     Crossfade(
                         targetState = icon to iconSize,
                         animationSpec = tween(durationMillis = 200),
@@ -1551,7 +1582,8 @@ private fun PillSegment(
                         Text(
                             text = trailingLabel,
                             color = tint,
-                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -1560,7 +1592,8 @@ private fun PillSegment(
                 Text(
                     text = label,
                     color = tint,
-                    fontSize = 17.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -1599,13 +1632,14 @@ internal fun OutputCaption(
         ?: stringResource(Res.string.listen_together_jam_unnamed)
     val captionModifier = Modifier
         .fillMaxWidth(0.65f)
-        .additiveChrome(LocalPlayerChrome.current)
         .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
     if (!badge.inParty && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
         ShimmerText(
             text = outputName,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.5.sp,
+                letterSpacing = 0.6.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             ),
@@ -1614,8 +1648,12 @@ internal fun OutputCaption(
     } else {
         Text(
             text = if (badge.inParty) jamName else outputName,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-            color = chromeWhite(0.55f),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.5.sp,
+                letterSpacing = 0.6.sp,
+            ),
+            color = RelocPalette.Dim,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -1699,50 +1737,13 @@ private fun BottomGlyph(
     vibrant: Boolean = false,
 ) {
     val haptics = rememberHaptics()
-    // Read only from the click handler, never during composition, so writing it
-    // costs no recomposition. Starts a full window in the past so the first tap
-    // is never the one that gets swallowed.
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
-    val tileChrome = LocalPlayerChrome.current
-    // The lit tile dodged like the glyphs around it, so lyrics or the queue
-    // being up reads in the cover's colour rather than as a white patch.
-    val tileDodged = tileChrome && vibrant && BOTTOM_ROW_BRIGHT
-    val tileColor = if (tileDodged) brightRowInk() else chromeWhite(BOTTOM_ACTIVE_TILE_ALPHA)
+    val tileBg = if (highlighted) RelocPalette.White else RelocDockBg
+    val tileBorder = if (highlighted) RelocPalette.White else RelocDockBorder
+    val tint = if (highlighted) RelocPalette.Void else RelocPalette.Silver
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
-            // artwork showing through. The glyph is drawn first and the tile over
-            // it with SrcOut, which keeps the tile only where the glyph is not.
-            // Offscreen only while lit, so an unlit glyph costs no extra layer.
-            // The blend's own layer serves as that offscreen when it is on.
-            .then(
-                if (highlighted) {
-                    (
-                        if (tileDodged) {
-                            Modifier.vibrantChrome(true)
-                        } else if (tileChrome) {
-                            Modifier.additiveChrome(true)
-                        } else {
-                            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        }
-                    )
-                        .drawWithContent {
-                            drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
-                                color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
-                                blendMode = BlendMode.SrcOut,
-                            )
-                        }
-                } else {
-                    Modifier
-                },
-            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1757,30 +1758,30 @@ private fun BottomGlyph(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        // Not while lit: the tile's cut-out needs the glyph drawn plainly in the
-        // layer above, which is blended as a whole.
-        val chrome = LocalPlayerChrome.current && !highlighted
-        val tint = when {
-            vibrant && chrome -> brightRowInk()
-            highlighted -> Color.White
-            else -> chromeWhite(0.75f)
-        }
-        val glyphChrome = if (vibrant) Modifier.vibrantChrome(chrome) else Modifier.additiveChrome(chrome)
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(iconSize).then(glyphChrome),
-            )
-        } else if (label != null) {
-            Text(
-                text = label,
-                color = tint,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = glyphChrome,
-            )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RelocDockShape)
+                .background(tileBg)
+                .border(1.dp, tileBorder, RelocDockShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size((iconSize - 3.dp).coerceAtLeast(16.dp)),
+                )
+            } else if (label != null) {
+                Text(
+                    text = label,
+                    color = tint,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }
@@ -2233,27 +2234,15 @@ private fun LosslessLabel(
     } else {
         null
     }
-    // Dodged like the timestamps either side, but not with the shimmer on:
-    // its white highlight would dodge the cover straight to a flat glare.
-    val chrome = LocalPlayerChrome.current
-    val dodged = chrome && SCRUBBER_LABELS_DODGED && !animated
     Row(
-        // Read in the layer, so a frame of the pulse is a redraw of this one
-        // label — no recomposition, no relayout. ModulateAlpha fades each draw
-        // call in place rather than through an offscreen buffer: the glyph and
-        // the word never overlap, so there is nothing a buffer would fix.
-        modifier = modifier
-            .graphicsLayer {
-                alpha = pulse?.value ?: 1f
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }
-            .then(if (dodged) Modifier.brightRowChrome(true) else Modifier.additiveChrome(chrome)),
+        modifier = modifier.graphicsLayer {
+            alpha = pulse?.value ?: 1f
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = if (dodged) brightRowInk() else chromeWhite(if (animated) 0.7f else 0.45f)
-        // At the drawable's own size — the wave is wide, the double-D
-        // nearly square, and one box squashed one of them.
+        val tint = if (animated) RelocPalette.Silver else RelocPalette.Dim
         Icon(
             painter = iconPainter,
             contentDescription = null,
@@ -2267,10 +2256,12 @@ private fun LosslessLabel(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Medium,
-                    fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.6.sp,
                 ),
-                color = if (dodged) brightRowInk() else chromeWhite(0.45f),
+                color = RelocPalette.Dim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2295,10 +2286,12 @@ private fun ShimmerText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.labelMedium.copy(
+        fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Medium,
-        fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+        fontSize = 10.sp,
+        letterSpacing = 0.6.sp,
     ),
-    baseAlpha: Float = 0.55f,
+    baseAlpha: Float = 0.62f,
 ) {
     val transition = rememberInfiniteTransition(label = "lossless-shimmer")
     val progress = transition.animateFloat(

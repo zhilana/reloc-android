@@ -65,14 +65,35 @@ private val CodeOutputBg = Color(0xFF0A0A0A)
 private val CodeOutHeadBg = Color(0xFF111111)
 private val CodeStatusBg = Color(0xFF0D0D0D)
 private val CodeBadgeBg = Color(0xFF1A1A1A)
-private val CodeBorder = Color(0xFF222222)
+private val CodeBorder = Color(0xFF262626)
 private val CodeRule = Color(0xFF262626)
 private val CodeGutterActive = Color(0xFF7A7A7A)
 private val CodeGutterNum = Color(0xFF565656)
 private val CodeTilde = Color(0xFF2C2C2C)
 private val CodeFg = Color(0xFFDCDCDC)
 private val CodeMuted = Color(0xFF8C8C8C)
-private val CodePillBg = Color(0xCC121212)
+private val CodeChipBg = Color(0xFF0C0C0C)
+private val CodeChipBorder = Color(0xFF2E2E2E)
+
+/** Exposed for unit tests verifying every surface/chrome color stays strictly neutral grayscale. */
+internal fun relocCodingSurfaceColors(): List<Pair<String, Color>> = listOf(
+    "CodeBg" to CodeBg,
+    "CodeActiveBg" to CodeActiveBg,
+    "CodeFlashBg" to CodeFlashBg,
+    "CodeOutputBg" to CodeOutputBg,
+    "CodeOutHeadBg" to CodeOutHeadBg,
+    "CodeStatusBg" to CodeStatusBg,
+    "CodeBadgeBg" to CodeBadgeBg,
+    "CodeBorder" to CodeBorder,
+    "CodeRule" to CodeRule,
+    "CodeGutterActive" to CodeGutterActive,
+    "CodeGutterNum" to CodeGutterNum,
+    "CodeTilde" to CodeTilde,
+    "CodeFg" to CodeFg,
+    "CodeMuted" to CodeMuted,
+    "CodeChipBg" to CodeChipBg,
+    "CodeChipBorder" to CodeChipBorder,
+)
 
 // Prettier / One Dark Pro syntax text colors (applied strictly to code tokens only).
 private val SynPurple = Color(0xFFC678DD)
@@ -82,7 +103,9 @@ private val SynCoral = Color(0xFFE06C75)
 private val SynGold = Color(0xFFE5C07B)
 private val SynOrange = Color(0xFFD19A66)
 private val SynGreen = Color(0xFF9EDA86)
+private val SynGreenPlain = Color(0xFF90CA7C)
 private val SynGreenSoft = Color(0xFF7AAC6C)
+private val SynGreenDone = Color(0xFF7DDA8E)
 private val SynSlate = Color(0xFF8A8A8A)
 private val SynComment = Color(0xFF6E7681)
 
@@ -126,7 +149,7 @@ private data class RenderedCodeRow(
 
 private enum class CodeBadge(val label: String, val fg: Color) {
     Insert("INSERT", SynGreen),
-    Done("DONE", Color(0xFF7DDA8E)),
+    Done("DONE", SynGreenDone),
     Normal("NORMAL", Color.White),
     Paused("PAUSED", SynGold),
     Ready("READY", Color(0xFFC0C0C0)),
@@ -587,7 +610,7 @@ private fun spanStyleFor(tok: CodeTok, tone: CodeRowTone, flash: Boolean): SpanS
         CodeTok.Escape -> SynCyan
         CodeTok.Str -> when (tone) {
             CodeRowTone.Active -> SynGreen
-            CodeRowTone.PlainDoc -> Color(0xFF90CA7C)
+            CodeRowTone.PlainDoc -> SynGreenPlain
             CodeRowTone.Past, CodeRowTone.Header -> SynGreenSoft
         }
         CodeTok.Comment -> SynComment
@@ -726,7 +749,7 @@ private fun langAccentColor(lang: RelocCodeLang): Color = when (lang) {
 
 /**
  * Compact pure-monochrome mode bar at the top of `LyricsPanel`:
- * `Original` | `Coding`  ·  (`Rust` | `Py` | `JS` when `Coding` is selected).
+ * `Original` | `Coding` | `Word`  ·  (`Rust` | `Py` | `JS` when `Coding` is selected).
  */
 @Composable
 internal fun RelocLyricModeBar(
@@ -777,22 +800,23 @@ private fun ModeChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(999.dp)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) Color.White else CodePillBg)
-            .border(1.dp, if (selected) Color.White else Color(0xFF323232), shape)
+            .background(if (selected) Color.White else CodeChipBg)
+            .border(1.dp, if (selected) Color.White else CodeChipBorder, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = if (selected) Color(0xFF060606) else Color(0xFFC0C0C0),
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            letterSpacing = 0.2.sp,
+            letterSpacing = 0.4.sp,
             maxLines = 1,
         )
     }
@@ -1035,7 +1059,7 @@ internal fun RelocCodingLyricsPanel(
         else -> CodeBadge.Normal
     }
 
-    val cardShape = RoundedCornerShape(12.dp)
+    val cardShape = RoundedCornerShape(6.dp)
     Column(
         modifier = modifier
             .clip(cardShape)
@@ -1123,13 +1147,14 @@ internal fun RelocCodingLyricsPanel(
             }
 
             if (isSynced && !followLive) {
+                val followShape = RoundedCornerShape(4.dp)
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(followShape)
                         .background(CodeBadgeBg)
-                        .border(1.dp, CodeBorder, RoundedCornerShape(999.dp))
+                        .border(1.dp, CodeChipBorder, followShape)
                         .clickable {
                             followLive = true
                             scope.launch {

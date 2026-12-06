@@ -2,7 +2,9 @@ package com.music.bitchord.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
@@ -15,6 +17,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppFont
@@ -25,16 +28,30 @@ val AccentRed = Color(0xFFE6E6E6)
 private val DarkColors = darkColorScheme(
     primary = RelocPalette.White,
     onPrimary = RelocPalette.Void,
+    primaryContainer = Color(0xFF202020),
+    onPrimaryContainer = RelocPalette.White,
+    inversePrimary = RelocPalette.Void,
     secondary = RelocPalette.Silver,
     onSecondary = RelocPalette.Void,
+    secondaryContainer = RelocPalette.Elevated,
+    onSecondaryContainer = RelocPalette.Ink,
     tertiary = RelocPalette.Ink,
     onTertiary = RelocPalette.Void,
+    tertiaryContainer = RelocPalette.Elevated,
+    onTertiaryContainer = RelocPalette.Ink,
     background = RelocPalette.Void,
     onBackground = RelocPalette.Ink,
     surface = RelocPalette.Surface,
     onSurface = RelocPalette.Ink,
     surfaceVariant = RelocPalette.Well,
     onSurfaceVariant = RelocPalette.Dim,
+    surfaceTint = RelocPalette.Void,
+    inverseSurface = RelocPalette.White,
+    inverseOnSurface = RelocPalette.Void,
+    error = Color(0xFFD8D8D8),
+    onError = RelocPalette.Void,
+    errorContainer = Color(0xFF242424),
+    onErrorContainer = RelocPalette.White,
     surfaceContainerLowest = RelocPalette.Void,
     surfaceContainerLow = RelocPalette.Surface,
     surfaceContainer = RelocPalette.Well,
@@ -42,20 +59,53 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF222222),
     outline = RelocPalette.Hairline,
     outlineVariant = Color(0xFF1C1C1C),
+    scrim = Color(0xFF000000),
 )
 
 private val LightColors = lightColorScheme(
     primary = RelocPalette.Void,
     onPrimary = RelocPalette.White,
+    primaryContainer = Color(0xFFE4E4E4),
+    onPrimaryContainer = RelocPalette.Void,
+    inversePrimary = RelocPalette.White,
     secondary = Color(0xFF3A3A3A),
     onSecondary = RelocPalette.White,
+    secondaryContainer = Color(0xFFE8E8E8),
+    onSecondaryContainer = RelocPalette.Void,
+    tertiary = Color(0xFF262626),
+    onTertiary = RelocPalette.White,
+    tertiaryContainer = Color(0xFFE8E8E8),
+    onTertiaryContainer = RelocPalette.Void,
     background = Color(0xFFF8F8F8),
     onBackground = RelocPalette.Void,
     surface = Color(0xFFF2F2F2),
     onSurface = RelocPalette.Void,
     surfaceVariant = Color(0xFFE8E8E8),
     onSurfaceVariant = Color(0xFF666666),
-    outline = Color(0xFFD6D6D6),
+    surfaceTint = Color(0xFFF2F2F2),
+    inverseSurface = RelocPalette.Void,
+    inverseOnSurface = RelocPalette.White,
+    error = Color(0xFF222222),
+    onError = RelocPalette.White,
+    errorContainer = Color(0xFFE0E0E0),
+    onErrorContainer = RelocPalette.Void,
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF5F5F5),
+    surfaceContainer = Color(0xFFEEEEEE),
+    surfaceContainerHigh = Color(0xFFE6E6E6),
+    surfaceContainerHighest = Color(0xFFDFDFDF),
+    outline = Color(0xFFD0D0D0),
+    outlineVariant = Color(0xFFE0E0E0),
+    scrim = Color(0xFF000000),
+)
+
+/** Tight architectural Reloc corners across every Material3 sheet, card, chip, and dialog. */
+private val RelocShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(10.dp),
 )
 
 /**
@@ -93,16 +143,17 @@ val SFProDisplay = FontFamily(
  * measure against and follow the same trend.
  */
 private val BitChordTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.7).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 28.sp, letterSpacing = (-0.5).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 21.sp, letterSpacing = (-0.35).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 19.sp, letterSpacing = (-0.25).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 15.5.sp, letterSpacing = 0.05.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.15.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.2.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 13.sp, letterSpacing = 0.6.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.5.sp, letterSpacing = 0.85.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 10.5.sp, letterSpacing = 1.05.sp),
+).withFamily(SFProDisplay, labelFamily = FontFamily.Monospace)
 
 /**
  * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
@@ -117,7 +168,7 @@ val SFProDisplayLegacy = FontFamily(
     Font(R.font.sf_pro_display_heavy, FontWeight.W800),
 )
 
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
+// Heavy, tight typography — the original scale [AppFont.LEGACY] restores, with Reloc monospace labels.
 private val LegacyTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
@@ -126,12 +177,16 @@ private val LegacyTypography = Typography(
     titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
     bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(SFProDisplayLegacy)
+    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = 13.sp, letterSpacing = 0.6.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.5.sp, letterSpacing = 0.8.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 10.5.sp, letterSpacing = 1.0.sp),
+).withFamily(SFProDisplayLegacy, labelFamily = FontFamily.Monospace)
 
-/** Applies [family] to every style in the scale, so nothing is left on Roboto. */
-private fun Typography.withFamily(family: FontFamily) = Typography(
+/** Applies [family] to display/title/body styles and [labelFamily] to technical labels. */
+private fun Typography.withFamily(
+    family: FontFamily,
+    labelFamily: FontFamily = family,
+) = Typography(
     displayLarge = displayLarge.copy(fontFamily = family),
     displayMedium = displayMedium.copy(fontFamily = family),
     displaySmall = displaySmall.copy(fontFamily = family),
@@ -144,9 +199,9 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     bodyLarge = bodyLarge.copy(fontFamily = family),
     bodyMedium = bodyMedium.copy(fontFamily = family),
     bodySmall = bodySmall.copy(fontFamily = family),
-    labelLarge = labelLarge.copy(fontFamily = family),
-    labelMedium = labelMedium.copy(fontFamily = family),
-    labelSmall = labelSmall.copy(fontFamily = family),
+    labelLarge = labelLarge.copy(fontFamily = labelFamily),
+    labelMedium = labelMedium.copy(fontFamily = labelFamily),
+    labelSmall = labelSmall.copy(fontFamily = labelFamily),
 )
 
 @Composable
@@ -161,6 +216,7 @@ fun BitChordTheme(
             AppFont.DEFAULT -> BitChordTypography
             AppFont.LEGACY -> LegacyTypography
         },
+        shapes = RelocShapes,
         content = content,
     )
 }

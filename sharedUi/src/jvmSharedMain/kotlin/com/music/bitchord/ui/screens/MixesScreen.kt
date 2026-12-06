@@ -1,8 +1,16 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.RelocCornerMd
+import com.music.bitchord.ui.theme.RelocCornerSm
+import com.music.bitchord.ui.theme.RelocCornerXs
+import com.music.bitchord.ui.theme.RelocPalette
 import com.music.bitchord.ui.theme.relocCoverColorFilter
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,7 +53,6 @@ import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.sharedui.resources.Res
-import com.music.bitchord.sharedui.resources.ic_logo
 import com.music.bitchord.sharedui.resources.mixes_none
 import com.music.bitchord.sharedui.resources.mixes_yours
 import com.music.bitchord.sharedui.resources.retry
@@ -57,9 +64,6 @@ import com.music.bitchord.ui.components.SignInBanner
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.components.feedSkeleton
 import com.music.bitchord.ui.components.longPressMenuClickable
-import com.music.bitchord.ui.components.thumbnailBorder
-import com.music.bitchord.ui.theme.rememberArtworkPalette
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -105,19 +109,29 @@ fun MixesScreen(
         ) {
             if (title != null) {
                 item(key = "title") {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        // Explore's exact spacing, so the heading stays put when
-                        // switching between the tabs that carry one.
-                        modifier = Modifier.padding(
-                            start = PAGE_GUTTER,
-                            end = PAGE_GUTTER,
-                            top = 8.dp,
-                            bottom = 14.dp,
-                        ),
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = PAGE_GUTTER,
+                                end = PAGE_GUTTER,
+                                top = 8.dp,
+                                bottom = 14.dp,
+                            ),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.displayLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline),
+                        )
+                    }
                 }
             }
             // Every mix here is made from an account's listening; signed out
@@ -227,8 +241,8 @@ private fun StationTile(
         modifier = modifier
             .aspectRatio(1f)
             .clip(shape)
-            .thumbnailBorder(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(RelocPalette.Surface)
+            .border(1.dp, Color(0xFF282828), shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {
@@ -245,14 +259,12 @@ private fun StationTile(
                 .blur(TILE_BLUR_RADIUS),
             colorFilter = relocCoverColorFilter(),
         )
-        // A light veil, so a pale wash still carries the white mark and name.
+        // Darkroom veil so blurred silver-gelatin tones stay legible behind crisp white type.
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = TILE_VEIL_ALPHA)),
+                .background(RelocPalette.Void.copy(alpha = TILE_VEIL_ALPHA)),
         )
-        // The mark is centred in the room the name leaves above it, not in the
-        // whole tile, so it sits in the middle of what is actually empty.
         Column(Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -260,19 +272,32 @@ private fun StationTile(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = Color.White,
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth(TILE_LOGO_FRACTION)
-                        .aspectRatio(LOGO_ASPECT),
-                )
+                        .clip(RoundedCornerShape(RelocCornerXs))
+                        .background(RelocPalette.White)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "RELOC",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.W800,
+                            fontSize = 9.sp,
+                            letterSpacing = 1.4.sp,
+                        ),
+                        color = RelocPalette.Void,
+                        maxLines = 1,
+                    )
+                }
             }
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.W600,
+                    letterSpacing = 0.2.sp,
+                ),
                 color = Color.White,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -324,13 +349,12 @@ private fun FeatureCard(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val palette = rememberArtworkPalette(item.thumbnailUrl, artPx = HEADER_ART_PX)
     val shape = RoundedCornerShape(FEATURE_CORNER)
     Column(
         modifier = modifier
             .clip(shape)
-            .thumbnailBorder(shape)
-            .background(palette.wash)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
     ) {
@@ -344,18 +368,24 @@ private fun FeatureCard(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             colorFilter = relocCoverColorFilter(),
         )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outline),
+        )
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium,
-                color = palette.onBackground,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = localizeCardSubtitle(item.subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = palette.onBackgroundVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 // Two lines held even when the credit is short, so every card
                 // in the row stands the same height.
                 minLines = 2,
@@ -481,8 +511,8 @@ private val MOOD_SUPERMIX = Regex("""^(.+?)\s+supermix$""", RegexOption.IGNORE_C
 /** "Feel Good Mix 2" → "Feel Good", 2. */
 private val NUMBERED_MIX = Regex("""^(.+?)\s+mix\s*(\d+)$""", RegexOption.IGNORE_CASE)
 
-private val TILE_SPACING = 12.dp
-private val TILE_CORNER = 12.dp
+private val TILE_SPACING = 10.dp
+private val TILE_CORNER = RelocCornerSm
 private val WIDE_GRID_WIDTH = 600.dp
 
 /** Small enough that stretching it to a tile leaves only colour. */
@@ -491,14 +521,8 @@ private val TILE_BLUR_RADIUS = 24.dp
 
 /** How far past the tile the blurred art is drawn, so its soft rim is clipped off. */
 private const val TILE_BLUR_OVERSCAN = 1.5f
-private const val TILE_VEIL_ALPHA = 0.18f
-
-/** The mark's width against the tile's. */
-private const val TILE_LOGO_FRACTION = 0.42f
-
-/** ic_logo's viewport, 730 x 484 — see HomeTitle. */
-private const val LOGO_ASPECT = 730f / 484f
+private const val TILE_VEIL_ALPHA = 0.46f
 
 /** One fixed width on every screen; about one and a half Home cards. */
 private val FEATURE_CARD_WIDTH = 240.dp
-private val FEATURE_CORNER = 14.dp
+private val FEATURE_CORNER = RelocCornerMd

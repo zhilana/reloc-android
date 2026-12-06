@@ -1,7 +1,16 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.RelocCornerMd
+import com.music.bitchord.ui.theme.RelocCornerSm
+import com.music.bitchord.ui.theme.RelocCornerXs
+import com.music.bitchord.ui.theme.RelocPalette
+import com.music.bitchord.ui.theme.RelocStardustOverlay
 import com.music.bitchord.ui.theme.relocCoverColorFilter
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
 import com.music.bitchord.ui.AppUi
@@ -17,10 +26,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import com.music.bitchord.ui.player.MESH_CYCLE_MILLIS
-import com.music.bitchord.ui.player.MeshGradientBackground
-import com.music.bitchord.ui.player.WelcomeMeshPalettes
-import com.music.bitchord.ui.player.cyclingMeshPalette
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
@@ -498,14 +503,22 @@ private fun SongRowContent(
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val rowHighlighted = (isCurrent && !searchPlayingStyle) || selected
     val titleColor by animateColorAsState(
         targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
         label = "song row title",
     )
     val activeBackground by animateColorAsState(
-        targetValue = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
+        targetValue = when {
+            rowHighlighted && isDark -> RelocPalette.Well.copy(alpha = 0.92f)
+            rowHighlighted -> activeTint.copy(alpha = 0.09f)
+            else -> Color.Transparent
+        },
         label = "song row background",
     )
+    val thumbShape = RoundedCornerShape(3.dp)
+    val thumbBorderColor = if (isDark) Color(0xFF262626) else Color(0xFFD0D0D0)
     // A Spotify track still being matched to a YouTube Music song, or one that
     // has no match: shown, but not something a tap or a menu can act on.
     val matching = song.isMatchPending
@@ -515,6 +528,15 @@ private fun SongRowContent(
             .fillMaxWidth()
             .alpha(if (unavailable) 0.45f else 1f)
             .background(activeBackground)
+            .drawBehind {
+                if (isCurrent || selected) {
+                    drawRect(
+                        color = activeTint,
+                        topLeft = Offset.Zero,
+                        size = Size(2.dp.toPx(), size.height),
+                    )
+                }
+            }
             .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
@@ -532,19 +554,25 @@ private fun SongRowContent(
                 Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars()
+                if (isCurrent && isPlaying) {
+                    RelocInlinePlayingBars(color = activeTint)
                 } else if (isCurrent) {
                     Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+                        imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(Res.string.now_playing),
                         tint = activeTint,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 } else {
                     Text(
-                        text = "$trackNumber",
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = trackNumber.toString().padStart(2, '0'),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontFeatureSettings = "tnum",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.W500,
+                            letterSpacing = 0.sp,
+                        ),
                         color = subtitleColor,
                         maxLines = 1,
                     )
@@ -558,9 +586,9 @@ private fun SongRowContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(8.dp))
-                        .thumbnailBorder(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .clip(thumbShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, thumbBorderColor, thumbShape),
                     colorFilter = relocCoverColorFilter(),
                 )
                 if (searchPlayingStyle && isCurrent && isPlaying) {
@@ -615,12 +643,16 @@ private fun SongRowContent(
         }
         if (isCurrent && trackNumber == null && !searchPlayingStyle) {
             Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(Res.string.now_playing),
-                tint = activeTint,
-                modifier = Modifier.size(20.dp),
-            )
+            if (isPlaying) {
+                RelocInlinePlayingBars(color = activeTint)
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(Res.string.now_playing),
+                    tint = activeTint,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
         if (matching) {
             Spacer(Modifier.width(8.dp))
@@ -634,7 +666,11 @@ private fun SongRowContent(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontFeatureSettings = "tnum",
+                        letterSpacing = 0.2.sp,
+                    ),
                     color = subtitleColor,
                 )
             }
@@ -758,17 +794,19 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
         }
     }
     // The plate is a fixed square so only the bars move, never the box around them.
+    val plateShape = RoundedCornerShape(3.dp)
     Box(
         modifier = modifier
             .size(24.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.52f)),
+            .clip(plateShape)
+            .background(RelocPalette.Void.copy(alpha = 0.78f))
+            .border(1.dp, Color(0xFF3A3A3A), plateShape),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(width = 13.dp, height = 14.dp)) {
-            val barWidth = 3.dp.toPx()
+        Canvas(Modifier.size(width = 12.dp, height = 13.dp)) {
+            val barWidth = 2.5.dp.toPx()
             val step = barWidth + 2.dp.toPx()
-            val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
+            val corner = CornerRadius(0.5.dp.toPx())
             val ms = elapsedNanos.longValue / 1_000_000L
             PLAYING_BAR_MINIMUMS.forEachIndexed { index, minimum ->
                 val height = size.height * playingBarHeight(index, minimum, ms)
@@ -779,6 +817,39 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
                     cornerRadius = corner,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun RelocInlinePlayingBars(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val elapsedNanos = remember { mutableLongStateOf(0L) }
+    val running = LocalPlayingBarsMotion.current
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        var last = Long.MIN_VALUE
+        while (true) {
+            withFrameNanos { now ->
+                if (last != Long.MIN_VALUE) elapsedNanos.longValue += now - last
+                last = now
+            }
+            delay(MOTION_FRAME_GAP_MS)
+        }
+    }
+    Canvas(modifier.size(width = 13.dp, height = 13.dp)) {
+        val barWidth = 2.5.dp.toPx()
+        val step = barWidth + 2.2.dp.toPx()
+        val ms = elapsedNanos.longValue / 1_000_000L
+        PLAYING_BAR_MINIMUMS.forEachIndexed { index, minimum ->
+            val height = size.height * playingBarHeight(index, minimum, ms)
+            drawRect(
+                color = color,
+                topLeft = Offset(index * step, size.height - height),
+                size = Size(barWidth, height),
+            )
         }
     }
 }
@@ -862,7 +933,9 @@ fun SignInBanner(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.98f else 1f, spring(stiffness = 900f), label = "signInScale")
+    val scale by animateFloatAsState(if (pressed) 0.985f else 1f, spring(stiffness = 900f), label = "signInScale")
+    val cardShape = RoundedCornerShape(RelocCornerMd)
+    val buttonShape = RoundedCornerShape(RelocCornerSm)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -871,47 +944,86 @@ fun SignInBanner(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(22.dp))
+            .clip(cardShape)
+            .background(RelocPalette.Surface, cardShape)
+            .border(1.dp, Color(0xFF2C2C2C), cardShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onSignIn),
     ) {
-        // A card is a few hundred dp the reader is looking straight at, which
-        // is the case the mesh lets keep moving — see its `continuous` note.
-        MeshGradientBackground(
-            palette = cyclingMeshPalette(WelcomeMeshPalettes, running = motion),
+        RelocStardustOverlay(
             modifier = Modifier.matchParentSize(),
-            continuous = true,
-            paused = !motion,
-            driftMillis = 6_000,
-            blurRadius = 36.dp,
-            colorFadeMillis = MESH_CYCLE_MILLIS,
+            count = 16,
+            active = motion,
         )
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(RelocCornerXs))
+                        .background(RelocPalette.White)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "RELOC",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.W800,
+                            letterSpacing = 1.6.sp,
+                        ),
+                        color = RelocPalette.Void,
+                    )
+                }
+                Text(
+                    text = "DARKROOM · YT MUSIC",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.1.sp,
+                    ),
+                    color = RelocPalette.Dim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(RelocPalette.Hairline),
+            )
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(Res.string.sign_in_youtube_music),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.W800,
-                color = Color.White,
+                fontWeight = FontWeight.W700,
+                color = RelocPalette.White,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Row(
                 Modifier
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+                    .clip(buttonShape)
+                    .background(RelocPalette.White, buttonShape)
+                    .padding(start = 14.dp, end = 18.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
                     painter = painterResource(Res.drawable.ic_google_g),
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    colorFilter = ColorFilter.tint(RelocPalette.Void),
+                    modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(Res.string.sign_in_with_google),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.W700,
-                    color = Color.Black,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.W700,
+                        letterSpacing = 0.4.sp,
+                    ),
+                    color = RelocPalette.Void,
                 )
             }
         }
@@ -976,11 +1088,13 @@ fun PillTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
+    val fieldShape = RoundedCornerShape(RelocCornerSm)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
-            .background(container, RoundedCornerShape(11.dp))
+            .background(container, fieldShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, fieldShape)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {

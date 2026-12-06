@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -39,15 +41,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.player.PlayerSettings
-import com.music.bitchord.ui.player.rememberArtworkColors
+import com.music.bitchord.ui.theme.RelocCornerSm
 import kotlinx.coroutines.delay
-import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -87,7 +89,9 @@ class ReplayYearBadge(
 fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Modifier) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val glyphs = remember(badge.year) { "REPLAY'" + (badge.year % 100).toString().padStart(2, '0') }
-    val fill = pillColor(rememberArtworkColors(badge.artworkUrl).colors)
+    val fill = MaterialTheme.colorScheme.surfaceVariant
+    val borderColor = MaterialTheme.colorScheme.outline
+    val contentColor = MaterialTheme.colorScheme.onBackground
 
     // Time into the roll-in and the roll-out, in ms.
     val rollIn = remember { Animatable(0f) }
@@ -116,7 +120,15 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     val press by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "replay-year-press")
     val haptics = LocalHapticFeedback.current
     val fontSize = with(LocalDensity.current) { (height * 0.5f).toSp() }
-    val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.W900, color = Color.White, lineHeight = fontSize)
+    val style = TextStyle(
+        fontFamily = FontFamily.Monospace,
+        fontSize = fontSize,
+        fontWeight = FontWeight.W800,
+        letterSpacing = 0.6.sp,
+        color = contentColor,
+        lineHeight = fontSize,
+    )
+    val badgeShape = RoundedCornerShape(RelocCornerSm)
 
     Row(
         modifier = modifier
@@ -125,15 +137,16 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
                 scaleY = press
             }
             .height(height)
-            .clip(RoundedCornerShape(height / 2))
-            .background(fill)
+            .clip(badgeShape)
+            .background(fill, badgeShape)
+            .border(1.dp, borderColor, badgeShape)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 badge.onOpen()
             }
             .semantics { contentDescription = badge.contentDescription }
             .clipToBounds()
-            .padding(start = height * 0.42f, end = height * 0.3f),
+            .padding(start = height * 0.36f, end = height * 0.24f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
@@ -166,7 +179,7 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = null,
-                tint = Color.White,
+                tint = contentColor,
                 modifier = Modifier.size(height * 0.62f),
             )
         }
@@ -183,37 +196,6 @@ private fun backOut(x: Float): Float {
     return 1f + c3 * y * y * y + c1 * y * y
 }
 
-/**
- * The pill's fill: the most colourful of the artwork's mesh colours, held dark
- * and rich enough for white type, so the button already looks like the story
- * it opens. Worked out in plain RGB→HSL here because this module also runs on
- * the desktop, without Android's colour utilities.
- */
-private fun pillColor(colors: List<Color>): Color {
-    val best = colors.maxByOrNull { c ->
-        val (_, s, l) = hsl(c)
-        s * (1f - abs(l - 0.5f))
-    } ?: return FALLBACK_FILL
-    val (h, s, _) = hsl(best)
-    return Color.hsl(h, s.coerceIn(0.55f, 0.85f), 0.40f)
-}
-
-private fun hsl(c: Color): Triple<Float, Float, Float> {
-    val mx = max(c.red, max(c.green, c.blue))
-    val mn = min(c.red, min(c.green, c.blue))
-    val l = (mx + mn) / 2f
-    if (mx == mn) return Triple(0f, 0f, l)
-    val d = mx - mn
-    val s = if (l > 0.5f) d / (2f - mx - mn) else d / (mx + mn)
-    val h = when (mx) {
-        c.red -> ((c.green - c.blue) / d + if (c.green < c.blue) 6f else 0f)
-        c.green -> (c.blue - c.red) / d + 2f
-        else -> (c.red - c.green) / d + 4f
-    } * 60f
-    return Triple(h, s, l)
-}
-
-private val FALLBACK_FILL = Color(0xFFE5243B)
 private const val GLYPH_STAGGER = 45f
 private const val GLYPH_MS = 380f
 private const val PLAY_MS = 300f

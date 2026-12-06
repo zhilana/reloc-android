@@ -1,8 +1,13 @@
 package com.music.bitchord.ui.player
 
 import com.music.bitchord.data.lyrics.LyricLine
+import com.music.bitchord.data.lyrics.LyricWord
 import com.music.bitchord.data.settings.RelocCodeLang
+import com.music.bitchord.data.settings.RelocLyricStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,5 +96,112 @@ class RelocCodingLyricsTest {
         )
         assertEquals(185_000L, parseDurationTextMs("3:05"))
         assertEquals(3_723_000L, parseDurationTextMs("1:02:03"))
+    }
+
+    @Test
+    fun pickWeightedWordGivesLongerWordsMoreTimeAndClampsBounds() {
+        val words = listOf("I", "remember", "everything")
+        assertEquals(0 to 0f, pickWeightedWord(words, -0.5f))
+        assertEquals(0 to 0f, pickWeightedWord(words, 0f))
+        assertEquals(0 to 0f, pickWeightedWord(words, Float.NaN))
+        // Short word "I" finishes well before 1/3 (0.33).
+        assertEquals(1, pickWeightedWord(words, 0.25f).first)
+        assertEquals(1, pickWeightedWord(words, 0.45f).first)
+        assertEquals(2, pickWeightedWord(words, 0.90f).first)
+        assertEquals(2 to 1f, pickWeightedWord(words, 1f))
+        assertEquals(2 to 1f, pickWeightedWord(words, 1.5f))
+
+        // Estimate proportional share across 1000 samples: len("everything") > len("remember") > len("I").
+        val counts = IntArray(3)
+        for (step in 0 until 1_000) {
+            val p = (step + 0.5f) / 1_000f
+            val (idx, local) = pickWeightedWord(words, p)
+            assertTrue("local progress out of bounds: $local", local in 0f..1f)
+            counts[idx]++
+        }
+        assertTrue(
+            "expected increasing time share (counts=${counts.toList()})",
+            counts[0] < counts[1] && counts[1] < counts[2],
+        )
+
+        // Trailing punctuation pause grants extra share over identical unpunctuated word.
+        val punctuated = listOf("stop.", "stop")
+        assertEquals(0, pickWeightedWord(punctuated, 0.52f).first)
+
+        // Single-word and empty-list edge cases.
+        assertEquals(0 to 0f, pickWeightedWord(emptyList(), 0.5f))
+        assertEquals(0 to 0.4f, pickWeightedWord(listOf("echo"), 0.4f))
+        assertEquals(0 to 1f, pickWeightedWord(listOf("echo"), 2f))
+    }
+
+    @Test
+    fun resolveActiveWordPrefersRealWordTimestampsAndHandlesGaps() {
+        val wordSynced = LyricLine(
+            timeMs = 1_000L,
+            text = "I stayed forever",
+            words = listOf(
+                LyricWord(startMs = 1_000L, endMs = 3_000L, text = "I"),
+                LyricWord(startMs = 3_500L, endMs = 4_000L, text = "stayed"),
+                LyricWord(startMs = 4_000L, endMs = 5_000L, text = "forever"),
+            ),
+        )
+        // Even halfway through the line (2.5s), short word "I" is still active because of real word timing.
+        val heldFirst = resolveActiveWord(wordSynced, posMs = 2_500L, nextStartMs = 6_000L, durationMs = 60_000L)
+        assertNotNull(heldFirst)
+        assertTrue(heldFirst!!.usesWordTimestamps)
+        assertEquals(0, heldFirst.activeIndex)
+        assertEquals(0.75f, heldFirst.wordProgress, 0.001f)
+
+        // Inter-word pause (3.25s between 3.0s and 3.5s) holds on completed previous word without jumping early.
+        val pauseHold = resolveActiveWord(wordSynced, posMs = 3_250L, nextStartMs = 6_000L, durationMs = 60_000L)
+        assertEquals(0, pauseHold!!.activeIndex)
+        assertEquals(1f, pauseHold.wordProgress, 0.001f)
+
+        // Exact boundary 4.0s transitions directly to word 2 ("forever").
+        val boundary = resolveActiveWord(wordSynced, posMs = 4_000L, nextStartMs = 6_000L, durationMs = 60_000L)
+        assertEquals(2, boundary!!.activeIndex)
+        assertEquals(0f, boundary.wordProgress, 0.001f)
+
+        // Line-synced cue uses weighted fallback.
+        val lineSynced = LyricLine(timeMs = 10_000L, text = "I remember everything")
+        val weighted = resolveActiveWord(lineSynced, posMs = 12_500L, nextStartMs = 20_000L, durationMs = 60_000L)
+        assertNotNull(weighted)
+        assertFalse(weighted!!.usesWordTimestamps)
+        assertEquals(1, weighted.activeIndex)
+
+        // Blank instrumental cue returns null.
+        assertNull(resolveActiveWord(LyricLine(timeMs = 20_000L, text = "   "), 21_000L, 25_000L, 60_000L))
+    }
+
+    @Test
+    fun relocLyricStyleIncludesOriginalCodingAndWord() {
+        assertEquals(
+            listOf(RelocLyricStyle.ORIGINAL, RelocLyricStyle.CODING, RelocLyricStyle.WORD),
+            RelocLyricStyle.entries,
+        )
+        assertEquals(
+            listOf("Original", "Coding", "Word"),
+            RelocLyricStyle.entries.map { it.label },
+        )
+    }
+
+    @Test
+    fun codingAndWordSurfacesAreStrictlyNeutralGrayscale() {
+        val codingSurfaces = relocCodingSurfaceColors()
+        assertTrue(codingSurfaces.isNotEmpty())
+        for ((name, color) in codingSurfaces) {
+            assertTrue(
+                "Coding surface $name has chromatic tint (r=${color.red}, g=${color.green}, b=${color.blue})",
+                color.red == color.green && color.green == color.blue,
+            )
+        }
+        val wordColors = relocWordSurfaceColors()
+        assertTrue(wordColors.isNotEmpty())
+        for ((name, color) in wordColors) {
+            assertTrue(
+                "Word palette color $name has chromatic tint (r=${color.red}, g=${color.green}, b=${color.blue})",
+                color.red == color.green && color.green == color.blue,
+            )
+        }
     }
 }

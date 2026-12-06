@@ -68,6 +68,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -102,30 +103,30 @@ data class IosMenuColors(
 
 private val DarkMenu = IosMenuColors(
     dark = true,
-    fill = Color(0xFF1C1C1E),
-    rim = Color.White.copy(alpha = 0.10f),
+    fill = Color(0xFF0E0E0E),
+    rim = Color(0xFF262626),
     // Below full strength for [additiveChrome], which both panels draw their
     // rows through here: solid white would stay solid white under it.
-    label = Color.White.copy(alpha = 0.75f),
-    secondaryLabel = Color.White.copy(alpha = 0.60f),
-    separator = Color.White.copy(alpha = 0.10f),
-    pressed = Color.White.copy(alpha = 0.10f),
+    label = Color(0xFFEEEEEE).copy(alpha = 0.86f),
+    secondaryLabel = Color(0xFF969696).copy(alpha = 0.88f),
+    separator = Color(0xFF242424),
+    pressed = Color(0xFFFFFFFF).copy(alpha = 0.10f),
 )
 
-/** [DarkMenu] with "Disable blend effects" on: the rows laid over the frost at full strength again. */
+/** [DarkMenu] with "Disable blend effects" on: the rows laid over the slab at full strength again. */
 private val PlainDarkMenu = DarkMenu.copy(
-    label = Color.White,
-    secondaryLabel = Color.White.copy(alpha = 0.70f),
+    label = Color(0xFFFFFFFF),
+    secondaryLabel = Color(0xFFA0A0A0),
 )
 
 private val LightMenu = IosMenuColors(
     dark = false,
-    fill = Color(0xFFF6F6F7),
-    rim = Color.Black.copy(alpha = 0.06f),
-    label = Color(0xFF1A1A1A),
-    secondaryLabel = Color(0xFF1A1A1A).copy(alpha = 0.55f),
-    separator = Color.Black.copy(alpha = 0.09f),
-    pressed = Color.Black.copy(alpha = 0.07f),
+    fill = Color(0xFFF6F6F6),
+    rim = Color(0xFFD0D0D0),
+    label = Color(0xFF0C0C0C),
+    secondaryLabel = Color(0xFF5C5C5C),
+    separator = Color(0xFFE0E0E0),
+    pressed = Color(0xFF000000).copy(alpha = 0.08f),
 )
 
 /** The panel colours for the theme in force. */
@@ -139,11 +140,11 @@ fun iosMenuColors(): IosMenuColors {
     }
 }
 
-/** The panel's silhouette: a large, continuously curved corner. */
-val IosMenuShape: Shape = RoundedCornerShape(30.dp).continuous()
+/** The panel's silhouette: tight Reloc architectural darkroom corner. */
+val IosMenuShape: Shape = RoundedCornerShape(8.dp)
 
 /** [IosMenuShape]'s plain rounded-rect twin, for a shadow drawn while it scales. */
-private val IosMenuShadowShape: Shape = RoundedCornerShape(30.dp)
+private val IosMenuShadowShape: Shape = RoundedCornerShape(8.dp)
 
 /** Wide enough for "Remove from listening history" on one line or two. */
 val IosMenuWidth = 256.dp
@@ -179,9 +180,8 @@ fun Modifier.iosMenuPanel(
     val backdropFrost = blurs && backdrop != null && isGlassSupported()
     val hazeFrost = blurs && !backdropFrost && hazeState != null
     val fill = fillOverride ?: if (backdropFrost || hazeFrost) {
-        // Thinner on a dark panel while its rows are blended, which takes them
-        // further into the colour behind; plain rows want the denser slab back.
-        colors.fill.copy(alpha = if (!colors.dark) 0.72f else if (plain) 0.80f else 0.60f)
+        // Dense obsidian tint so darkroom menus remain razor legible over blurred art.
+        colors.fill.copy(alpha = if (!colors.dark) 0.90f else if (plain) 0.94f else 0.86f)
     } else {
         colors.fill
     }
@@ -196,7 +196,7 @@ fun Modifier.iosMenuPanel(
     }
     return surface
         .clip(IosMenuShape)
-        .border(0.5.dp, rimOverride ?: colors.rim, IosMenuShape)
+        .border(1.dp, rimOverride ?: colors.rim, IosMenuShape)
 }
 
 /** The shadow the menu panel casts. */
@@ -216,9 +216,8 @@ fun Modifier.menuBackdropFrost(backdrop: Backdrop, shape: Shape, fill: Color): M
     backdrop = backdrop,
     shape = { shape },
     effects = {
-        // iOS menus carry the page's hue through more strongly than the page
-        // has it.
-        colorControls(saturation = 1.8f)
+        // Keep menu backdrop strictly monochrome darkroom grayscale.
+        colorControls(saturation = 0f)
         blur(MENU_BLUR.toPx() * MENU_BACKDROP_SCALE)
     },
     highlight = null,
@@ -241,8 +240,8 @@ fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(17.dp)
-            .padding(horizontal = 18.dp),
+            .height(13.dp)
+            .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -284,7 +283,7 @@ fun RowScope.IosMenuQuickAction(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -295,14 +294,16 @@ fun RowScope.IosMenuQuickAction(
             imageVector = icon,
             contentDescription = null,
             tint = tint ?: color,
-            modifier = Modifier.size(23.dp),
+            modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
             color = color,
-            fontSize = 12.sp,
-            lineHeight = 15.sp,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            letterSpacing = 0.2.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -340,8 +341,8 @@ fun IosMenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = 6.dp)
+            .clip(RoundedCornerShape(5.dp))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
                 if (onClick != null) {
@@ -398,7 +399,8 @@ fun IosMenuRow(
             Text(
                 text = value,
                 color = (valueColor ?: colors.secondaryLabel).let { it.copy(alpha = it.alpha * alpha) },
-                fontSize = 15.sp,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
                 maxLines = 1,
             )
         }

@@ -37,7 +37,7 @@ class PlayerDock {
      * of those frames would be paid for by a player that isn't open.
      */
     private var miniArt: LayoutCoordinates? = null
-    private var miniArtCorner: Dp = 8.dp
+    private var miniArtCorner: Dp = 4.dp
 
     /**
      * How far the player sheet sits below fully open, in pixels. Set by the

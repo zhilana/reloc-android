@@ -1,6 +1,16 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.RelocCornerSm
+import com.music.bitchord.ui.theme.RelocCornerXs
+import com.music.bitchord.ui.theme.RelocPalette
 import com.music.bitchord.ui.theme.relocCoverColorFilter
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import java.util.Locale
 import com.music.bitchord.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.sharedui.resources.*
@@ -36,6 +46,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -510,8 +521,12 @@ internal fun InlineQueue(
             Text(
                 text = if (selectionState.active) {
                     stringResource(Res.string.queue_selected_count, selectionState.selected(allTracks).size)
-                } else stringResource(Res.string.queue),
-                style = MaterialTheme.typography.titleLarge,
+                } else stringResource(Res.string.queue).uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.W800,
+                    letterSpacing = 1.6.sp,
+                ),
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
@@ -520,23 +535,43 @@ internal fun InlineQueue(
                     onClick = { selectionState.selectAll(allTracks) },
                     enabled = !selectionState.busy && allTracks.isNotEmpty(),
                 ) {
-                    Text(stringResource(Res.string.queue_select_all), color = Color.White)
+                    Text(
+                        stringResource(Res.string.queue_select_all).uppercase(Locale.getDefault()),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.8.sp,
+                        ),
+                        color = Color.White,
+                    )
                 }
                 IconButton(onClick = selectionState::clear) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.queue_close_selection), tint = Color.White)
                 }
             } else if (selection != null) {
+                val selectShape = RoundedCornerShape(RelocCornerXs)
                 Text(
-                    text = stringResource(Res.string.queue_select),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = if (controlsLocked) 0.25f else 0.75f),
+                    text = stringResource(Res.string.queue_select).uppercase(Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.W700,
+                        letterSpacing = 0.9.sp,
+                    ),
+                    color = Color.White.copy(alpha = if (controlsLocked) 0.25f else 0.82f),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(percent = 50))
+                        .clip(selectShape)
+                        .border(1.dp, Color.White.copy(alpha = if (controlsLocked) 0.12f else 0.22f), selectShape)
                         .clickable(enabled = !controlsLocked, onClick = selectionState::start)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
                 )
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(RelocPalette.Hairline),
+        )
         Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
@@ -574,9 +609,11 @@ internal fun InlineQueue(
                     }
                 }
                 if (tracks.history.isNotEmpty()) {
-                    items(tracks.history, key = { it.key }) { track ->
+                    itemsIndexed(tracks.history, key = { _, it -> it.key }) { idx, track ->
                         SwipeableQueueRow(
                             track = track,
+                            rowIndexLabel = "·",
+                            showBottomHairline = idx < tracks.history.lastIndex,
                             onClick = { jumpTo(track.timelineIndex) },
                             onLongPress = { onSongMenu(track.timelineIndex, track.song) },
                             locked = controlsLocked,
@@ -703,15 +740,22 @@ private fun LazyListScope.queueSection(
     commitSwipe: suspend (QueueTrack, QueueSwipeAction) -> Boolean,
     selection: QueueSelectionState,
 ) {
-    items(rows, key = { it.key }) { track ->
+    itemsIndexed(rows, key = { _, it -> it.key }) { index, track ->
         val held = drag.held?.key == track.key
         if (held) {
             // Scrolled far enough to be disposed, the row takes its gesture
             // with it and neither drag-end callback runs — end the drag here.
             DisposableEffect(Unit) { onDispose { drag.end(track.key) } }
         }
+        val rowLabel = if (section == QueueSection.AUTOPLAY) {
+            "~"
+        } else {
+            (index + 1).toString().padStart(2, '0')
+        }
         SwipeableQueueRow(
             track = track,
+            rowIndexLabel = rowLabel,
+            showBottomHairline = index < rows.lastIndex,
             onClick = { onJumpTo(track.timelineIndex) },
             onLongPress = { onSongMenu(track.timelineIndex, track.song) },
             locked = locked,
@@ -741,6 +785,8 @@ private fun SwipeableQueueRow(
     canCommitSwipe: (QueueTrack, QueueSwipeAction) -> Boolean,
     commitSwipe: suspend (QueueTrack, QueueSwipeAction) -> Boolean,
     modifier: Modifier = Modifier,
+    rowIndexLabel: String? = null,
+    showBottomHairline: Boolean = false,
     selection: QueueSelectionState? = null,
     draggable: Boolean = false,
     onDragStart: () -> Unit = {},
@@ -750,6 +796,8 @@ private fun SwipeableQueueRow(
     if (selection?.active == true) {
         InlineQueueRow(
             song = track.song,
+            rowIndexLabel = rowIndexLabel,
+            showBottomHairline = showBottomHairline,
             onClick = { selection.toggle(track) },
             locked = locked || selection.busy,
             selectionChecked = selection.isSelected(track),
@@ -774,6 +822,8 @@ private fun SwipeableQueueRow(
         var handleDragging by remember(track.key) { mutableStateOf(false) }
         InlineQueueRow(
             song = track.song,
+            rowIndexLabel = rowIndexLabel,
+            showBottomHairline = showBottomHairline,
             onClick = { if (interactive) onClick() },
             onLongPress = { if (interactive) onLongPress() },
             locked = locked,
@@ -799,14 +849,29 @@ private fun QueueHeading(
     hasClearAction: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White.copy(alpha = 0.75f),
-            modifier = Modifier.weight(1f),
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title.uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.W700,
+                    letterSpacing = 1.1.sp,
+                ),
+                color = RelocPalette.Silver,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            QueueHeadingActions(hasClearAction = hasClearAction, content = trailing)
+        }
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(RelocPalette.Hairline),
         )
-        QueueHeadingActions(hasClearAction = hasClearAction, content = trailing)
     }
 }
 
@@ -858,14 +923,21 @@ private fun QueueAddAllButton(locked: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> Unit) {
+    val shape = RoundedCornerShape(RelocCornerXs)
     Text(
-        text = stringResource(Res.string.clear),
-        style = style,
-        color = Color.White.copy(alpha = if (locked) 0.25f else 0.75f),
+        text = stringResource(Res.string.clear).uppercase(Locale.getDefault()),
+        style = style.copy(
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.W700,
+            letterSpacing = 0.85.sp,
+        ),
+        color = Color.White.copy(alpha = if (locked) 0.25f else 0.78f),
         modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
+            .clip(shape)
+            .border(1.dp, Color.White.copy(alpha = if (locked) 0.10f else 0.22f), shape)
             .clickable(enabled = !locked, onClick = onClear)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }
 
@@ -875,34 +947,49 @@ private fun AutoplayHeading(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(top = 14.dp, bottom = 6.dp),
     ) {
-        Icon(
-            BitChordIcons.Infinity,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.75f),
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.autoplay),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                BitChordIcons.Infinity,
+                contentDescription = null,
+                tint = RelocPalette.Silver,
+                modifier = Modifier.size(16.dp),
             )
-            Text(
-                text = stringResource(
-                    if (hasTracks) Res.string.autoplay_queue_description else Res.string.autoplay_empty_description,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.55f),
-            )
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.autoplay).uppercase(Locale.getDefault()),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.W700,
+                        letterSpacing = 1.1.sp,
+                    ),
+                    color = Color.White,
+                )
+                Text(
+                    text = stringResource(
+                        if (hasTracks) Res.string.autoplay_queue_description else Res.string.autoplay_empty_description,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
+                    color = RelocPalette.Dim,
+                )
+            }
+            QueueHeadingActions(content = trailing)
         }
-        QueueHeadingActions(content = trailing)
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(RelocPalette.Hairline),
+        )
     }
 }
 
@@ -1147,6 +1234,8 @@ private fun InlineQueueRow(
     song: Song,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
+    rowIndexLabel: String? = null,
+    showBottomHairline: Boolean = false,
     selectionChecked: Boolean? = null,
     preview: Boolean = false,
     modifier: Modifier = Modifier,
@@ -1163,13 +1252,15 @@ private fun InlineQueueRow(
     onDragEnd: () -> Unit = {},
 ) {
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val rowShape = RoundedCornerShape(RelocCornerSm)
+    val thumbShape = RoundedCornerShape(3.dp)
 
     val handle: @Composable () -> Unit = {
         if (draggable) {
             Icon(
                 Icons.Rounded.DragHandle,
                 contentDescription = stringResource(Res.string.drag_to_reorder),
-                tint = Color.White.copy(alpha = 0.4f),
+                tint = Color(0xFF666666),
                 modifier = Modifier
                     .size(20.dp)
                     .alpha(if (controlsVisible) 1f else 0f)
@@ -1196,15 +1287,35 @@ private fun InlineQueueRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (lifted || selectionChecked == true) Color.White.copy(alpha = 0.06f) else Color.Transparent)
+            .clip(rowShape)
+            .background(
+                when {
+                    lifted -> Color(0xFF1A1A1A)
+                    selectionChecked == true -> RelocPalette.Well
+                    else -> Color.Transparent
+                },
+            )
+            .then(
+                if (lifted) Modifier.border(1.dp, Color(0xFF3A3A3A), rowShape)
+                else Modifier,
+            )
+            .drawBehind {
+                if (showBottomHairline && !lifted) {
+                    val stroke = 1.dp.toPx()
+                    drawRect(
+                        color = Color(0xFF1E1E1E),
+                        topLeft = Offset(0f, size.height - stroke),
+                        size = Size(size.width, stroke),
+                    )
+                }
+            }
             // Disabled rather than ignored: a tap that ripples and then does
             // nothing reads as the app having missed it.
             .then(
                 if (selectionChecked != null) Modifier.clickable(enabled = !locked, onClick = onClick)
                 else Modifier.longPressMenuClickable(enabled = !locked, onClick = onClick, onLongClick = onLongPress),
             )
-            .padding(vertical = 6.dp),
+            .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selectionChecked != null) {
@@ -1217,31 +1328,60 @@ private fun InlineQueueRow(
         } else if (!preview && !ltr) {
             handle()
         }
+        if (rowIndexLabel != null && selectionChecked == null && !preview) {
+            Text(
+                text = rowIndexLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum",
+                    fontSize = 11.sp,
+                    letterSpacing = 0.sp,
+                ),
+                color = if (rowIndexLabel == "~") Color(0xFF666666) else RelocPalette.Dim,
+                maxLines = 1,
+                modifier = Modifier.width(24.dp),
+            )
+        }
         AsyncImage(
             model = rememberRemoteArtworkUrl(song),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .trackArtSize(44.dp, song.isVideo)
-                .clip(RoundedCornerShape(6.dp))
-                .thumbnailBorder(RoundedCornerShape(6.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+                .trackArtSize(42.dp, song.isVideo)
+                .clip(thumbShape)
+                .background(RelocPalette.Well)
+                .border(1.dp, Color(0xFF282828), thumbShape),
             colorFilter = relocCoverColorFilter(),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.92f),
+                color = Color.White.copy(alpha = 0.94f),
             )
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.55f),
+                color = RelocPalette.Dim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        song.durationText?.let { dur ->
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = dur,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum",
+                    fontSize = 11.sp,
+                    letterSpacing = 0.2.sp,
+                ),
+                color = Color(0xFF6E6E6E),
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(4.dp))
         }
         when {
             selectionChecked != null -> Spacer(Modifier.width(24.dp))

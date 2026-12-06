@@ -2078,7 +2078,7 @@ internal fun LyricsPanel(
     }
 
     val showModeBar = allowCodingMode && !picking
-    if (showModeBar && relocLyricStyle == RelocLyricStyle.CODING) {
+    if (showModeBar && relocLyricStyle != RelocLyricStyle.ORIGINAL) {
         Column(modifier = modifier) {
             RelocLyricModeBar(
                 style = relocLyricStyle,
@@ -2086,25 +2086,44 @@ internal fun LyricsPanel(
                 onSelectStyle = PlayerSettings::setRelocLyricStyle,
                 onSelectLang = PlayerSettings::setRelocCodeLang,
             )
-            RelocCodingLyricsPanel(
-                lines = lines,
-                isSynced = isSynced,
-                trackKey = trackKey,
-                trackTitle = trackTitle,
-                trackArtist = trackArtist,
-                trackDurationText = trackDurationText,
-                clock = clock,
-                isPlaying = panelPlaying,
-                reduceMotion = reduceAnimation,
-                lang = relocCodeLang,
-                onSeekToLine = onSeekToLine,
-                controlsOpen = controlsOpen,
-                onRevealControls = onRevealControls,
-                onScrollingChange = onScrollingChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            )
+            when (relocLyricStyle) {
+                RelocLyricStyle.CODING -> RelocCodingLyricsPanel(
+                    lines = lines,
+                    isSynced = isSynced,
+                    trackKey = trackKey,
+                    trackTitle = trackTitle,
+                    trackArtist = trackArtist,
+                    trackDurationText = trackDurationText,
+                    clock = clock,
+                    isPlaying = panelPlaying,
+                    reduceMotion = reduceAnimation,
+                    lang = relocCodeLang,
+                    onSeekToLine = onSeekToLine,
+                    controlsOpen = controlsOpen,
+                    onRevealControls = onRevealControls,
+                    onScrollingChange = onScrollingChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+                RelocLyricStyle.WORD -> RelocWordLyricsPanel(
+                    lines = lines,
+                    isSynced = isSynced,
+                    trackKey = trackKey,
+                    trackDurationText = trackDurationText,
+                    clock = clock,
+                    isPlaying = panelPlaying,
+                    reduceMotion = reduceAnimation,
+                    onSeekToLine = onSeekToLine,
+                    controlsOpen = controlsOpen,
+                    onRevealControls = onRevealControls,
+                    onScrollingChange = onScrollingChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+                RelocLyricStyle.ORIGINAL -> Unit
+            }
         }
         return
     }

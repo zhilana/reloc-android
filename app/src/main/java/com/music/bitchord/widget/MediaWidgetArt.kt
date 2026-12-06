@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -27,6 +29,7 @@ import com.music.bitchord.data.model.PLAYER_ART_MEMORY_CACHE_KEY_EXTRA
 import com.music.bitchord.data.model.PLAYER_ART_PX
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.settings.AppSettings
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -167,7 +170,13 @@ internal object MediaWidgetArt {
     fun peekCircle(key: String, sizePx: Int): Bitmap? =
         composites[circleKey(key, sizePx)]?.takeIf { !it.isRecycled }
 
-    private fun circleKey(key: String, sizePx: Int) = "circle|$key|$sizePx"
+    private fun monoFlag(): Int = if (AppSettings.monochromeCovers.value) 1 else 0
+
+    private val monochromeFilter by lazy {
+        ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+    }
+
+    private fun circleKey(key: String, sizePx: Int) = "circle|$key|$sizePx|${monoFlag()}"
 
     /**
      * The 4×1 widget's body: the cover filling a [widthPx] × [heightPx] capsule,
@@ -242,7 +251,7 @@ internal object MediaWidgetArt {
     fun peekPill(key: String, widthPx: Int, heightPx: Int): Bitmap? =
         composites[pillKey(key, widthPx, heightPx)]?.takeIf { !it.isRecycled }
 
-    private fun pillKey(key: String, widthPx: Int, heightPx: Int) = "pill|$key|$widthPx|$heightPx"
+    private fun pillKey(key: String, widthPx: Int, heightPx: Int) = "pill|$key|$widthPx|$heightPx|${monoFlag()}"
 
     /** Drops every remembered composite — the last widget has just been removed. */
     fun clear() {
@@ -274,7 +283,7 @@ internal object MediaWidgetArt {
     }
 
     private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int) =
-        "$key|$widthPx|$heightPx|$bandPx"
+        "$key|$widthPx|$heightPx|$bandPx|${monoFlag()}"
 
     // ---- artwork ----
 
@@ -356,7 +365,10 @@ internal object MediaWidgetArt {
                 (top + sampleH).toInt(),
             ),
             Rect(0, 0, width, height),
-            Paint().apply { isFilterBitmap = true },
+            Paint().apply {
+                isFilterBitmap = true
+                if (AppSettings.monochromeCovers.value) colorFilter = monochromeFilter
+            },
         )
     }
 
@@ -377,7 +389,7 @@ internal object MediaWidgetArt {
             Paint().apply {
                 shader = LinearGradient(
                     0f, 0f, 0f, height.toFloat(),
-                    intArrayOf(0xFF2E3446.toInt(), 0xFF1B2130.toInt(), 0xFF07090E.toInt()),
+                    intArrayOf(0xFF1C1C1C.toInt(), 0xFF101010.toInt(), 0xFF060606.toInt()),
                     floatArrayOf(0f, 0.45f, 1f),
                     Shader.TileMode.CLAMP,
                 )

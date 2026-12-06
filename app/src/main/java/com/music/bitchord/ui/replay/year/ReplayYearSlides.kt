@@ -1000,31 +1000,18 @@ private fun SummaryStat(label: String, value: String, start: Long, modifier: Mod
 // ── Colour ──────────────────────────────────────────────────────────────────
 
 /**
- * The card's highlight: the most colourful of its four mesh colours, lifted
- * until it reads against the darkened backdrop. Sampled from the card's own
- * palette so every card's accent belongs to its backdrop.
+ * The card's highlight: crisp silver-white monochrome accent legible against
+ * the darkroom backdrop.
  */
-internal fun accentOf(palette: MeshPalette): Color {
-    val hsl = FloatArray(3)
-    val best = palette.colors.maxByOrNull { color ->
-        ColorUtils.colorToHSL(color.toArgb(), hsl)
-        hsl[1] * (1f - kotlin.math.abs(hsl[2] - 0.5f))
-    } ?: return Color.White
-    ColorUtils.colorToHSL(best.toArgb(), hsl)
-    hsl[1] = hsl[1].coerceAtLeast(0.55f)
-    hsl[2] = 0.72f
-    return Color(ColorUtils.HSLToColor(hsl))
-}
+internal fun accentOf(palette: MeshPalette): Color = Color(0xFFE6E6E6)
 
-private fun confettiOf(palette: MeshPalette): List<Color> {
-    val hsl = FloatArray(3)
-    return palette.colors.map { color ->
-        ColorUtils.colorToHSL(color.toArgb(), hsl)
-        hsl[1] = hsl[1].coerceAtLeast(0.6f)
-        hsl[2] = 0.68f
-        Color(ColorUtils.HSLToColor(hsl))
-    } + Color.White
-}
+private fun confettiOf(palette: MeshPalette): List<Color> = listOf(
+    Color(0xFFFFFFFF),
+    Color(0xFFD8D8D8),
+    Color(0xFFB0B0B0),
+    Color(0xFF888888),
+    Color(0xFFECECEC),
+)
 
 // ── Timings shared by an animation and its haptics ──────────────────────────
 

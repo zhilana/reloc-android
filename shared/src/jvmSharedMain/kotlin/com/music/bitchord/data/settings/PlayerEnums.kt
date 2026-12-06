@@ -53,6 +53,9 @@ enum class RelocLyricStyle(val label: String) {
 
     /** Live-typed Prettier syntax-highlighted code editor with zero upcoming spoilers & OUTPUT. */
     CODING("Coding"),
+
+    /** Pure-monochrome per-word spotlight mode synced to word or weighted line timestamps. */
+    WORD("Word"),
 }
 
 /** Syntax language rendered by [RelocLyricStyle.CODING]. */

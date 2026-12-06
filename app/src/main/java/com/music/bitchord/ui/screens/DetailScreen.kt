@@ -202,7 +202,7 @@ private const val SLEEVE_FRACTION = 0.76f
 /** ...and of its height, so a landscape window still shows the title under it. */
 private const val SLEEVE_MAX_HEIGHT = 0.5f
 
-private val SLEEVE_SHAPE = RoundedCornerShape(12.dp)
+private val SLEEVE_SHAPE = RoundedCornerShape(6.dp)
 private val SLEEVE_SHADOW = 18.dp
 
 /**
@@ -225,7 +225,7 @@ private val RELEASE_ACTION_GAP = 14.dp
 
 /** Past this the Play pill stops growing, so a tablet doesn't get a bar. */
 private val RELEASE_ACTIONS_MAX_WIDTH = 420.dp
-private val PILL_SHAPE = RoundedCornerShape(12.dp)
+private val PILL_SHAPE = RoundedCornerShape(4.dp)
 
 /**
  * Where the search field sits once it is open — directly under the header,
@@ -2092,8 +2092,8 @@ private fun CompactSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(7.dp))
-                    .thumbnailBorder(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape(3.dp))
+                    .thumbnailBorder(RoundedCornerShape(3.dp))
                     .background(palette.elevated),
                 colorFilter = relocCoverColorFilter(),
             )
@@ -2157,8 +2157,8 @@ private fun SuggestedSongRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
-                    .thumbnailBorder(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(3.dp))
+                    .thumbnailBorder(RoundedCornerShape(3.dp))
                     .background(palette.elevated),
                 colorFilter = relocCoverColorFilter(),
             )
@@ -2402,8 +2402,8 @@ private fun SectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .thumbnailBorder(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(4.dp))
+                .thumbnailBorder(RoundedCornerShape(4.dp))
                 .background(palette.elevated),
             colorFilter = relocCoverColorFilter(),
         )

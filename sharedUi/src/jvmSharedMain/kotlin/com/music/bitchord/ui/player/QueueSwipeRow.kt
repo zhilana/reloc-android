@@ -198,13 +198,13 @@ internal fun QueueSwipeRow(
     }
 
     val action = actionAt(offset)
-    val tint = if (action == QueueSwipeAction.REMOVE) Color(0xFFE35B67) else MaterialTheme.colorScheme.primary
+    val tint = if (action == QueueSwipeAction.REMOVE) Color(0xFFD0D0D0) else MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .fillMaxWidth()
             // Clip outside the measuring modifier: its reported (collapsing)
             // height, not the child's unchanged natural height, is the viewport.
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(4.dp))
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
                 // One invisible pixel keeps a collapsed first-visible lazy item
