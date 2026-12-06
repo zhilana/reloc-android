@@ -513,7 +513,7 @@ private fun RelocActionButton(
         primary && enabled && pressed -> colors.silver
         primary && enabled -> colors.white
         primary -> colors.well
-        pressed -> colors.surfaceElevated
+        pressed -> colors.elevated
         else -> colors.surface
     }
     val borderColor = when {

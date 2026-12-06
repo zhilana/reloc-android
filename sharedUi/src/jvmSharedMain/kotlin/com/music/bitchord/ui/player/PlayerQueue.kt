@@ -907,7 +907,7 @@ private fun QueueAddAllButton(locked: Boolean, onClick: () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
         tooltip = {
-            PlainTooltip(containerColor = colors.surfaceElevated, contentColor = colors.white) {
+            PlainTooltip(containerColor = colors.elevated, contentColor = colors.white) {
                 Text(label, color = colors.white)
             }
         },
@@ -1299,7 +1299,7 @@ private fun InlineQueueRow(
             .clip(rowShape)
             .background(
                 when {
-                    lifted -> colors.surfaceElevated
+                    lifted -> colors.elevated
                     selectionChecked == true -> colors.well
                     else -> Color.Transparent
                 },

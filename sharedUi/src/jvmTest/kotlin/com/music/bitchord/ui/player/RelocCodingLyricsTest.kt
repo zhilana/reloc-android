@@ -218,7 +218,7 @@ class RelocCodingLyricsTest {
         val allThemeColors = listOf(
             "dark.void" to RelocDarkColors.void,
             "dark.surface" to RelocDarkColors.surface,
-            "dark.surfaceElevated" to RelocDarkColors.surfaceElevated,
+            "dark.elevated" to RelocDarkColors.elevated,
             "dark.well" to RelocDarkColors.well,
             "dark.hairline" to RelocDarkColors.hairline,
             "dark.hairlineStrong" to RelocDarkColors.hairlineStrong,
@@ -229,7 +229,7 @@ class RelocCodingLyricsTest {
             "dark.white" to RelocDarkColors.white,
             "light.void" to RelocLightColors.void,
             "light.surface" to RelocLightColors.surface,
-            "light.surfaceElevated" to RelocLightColors.surfaceElevated,
+            "light.elevated" to RelocLightColors.elevated,
             "light.well" to RelocLightColors.well,
             "light.hairline" to RelocLightColors.hairline,
             "light.hairlineStrong" to RelocLightColors.hairlineStrong,
