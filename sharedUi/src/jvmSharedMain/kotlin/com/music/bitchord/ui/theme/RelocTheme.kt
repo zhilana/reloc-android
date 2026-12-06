@@ -124,9 +124,11 @@ fun Modifier.relocCard(
 }
 
 /** GPU color-matrix filter that desaturates artwork to crisp silver-gelatin monochrome. */
-val RelocMonochromeColorFilter: ColorFilter = ColorFilter.colorMatrix(
-    ColorMatrix().apply { setToSaturation(0f) },
-)
+val RelocMonochromeColorFilter: ColorFilter by lazy {
+    ColorFilter.colorMatrix(
+        ColorMatrix().apply { setToSaturation(0f) },
+    )
+}
 
 /**
  * Controls whether album/track/artist artwork renders in Reloc monochrome (`true`)
